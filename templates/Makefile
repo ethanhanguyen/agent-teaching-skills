@@ -1,0 +1,43 @@
+# Regeneration pipeline — every artifact rebuildable from source.
+# Sources are hand-edited; targets are NEVER hand-edited.
+
+PY ?= uv run --quiet python
+UV_PY := uv run --quiet
+
+.PHONY: notebooks figures audio slides-pdf qa clean help
+
+help:
+	@echo "make notebooks   - build .ipynb from notebooks/src/*.py"
+	@echo "make figures     - generate all figures from experiment code"
+	@echo "make audio       - regenerate all MP3s from audio/scripts/"
+	@echo "make slides-pdf  - export all decks to slides/pdf/"
+	@echo "make qa          - compile all notebook cells + stub-run labs"
+	@echo "make clean       - remove generated artifacts"
+
+notebooks:
+	cd notebooks && $(PY) build_notebooks.py
+
+figures:
+	cd figures/src && $(UV_PY) --with matplotlib --with numpy --with requests python make_figures.py
+	cp figures/*.png slides/public/figs/ 2>/dev/null || true
+
+audio:
+	cd audio && python3 make_txt.py 2>/dev/null || true
+	cd audio && for s in scripts/*.md; do \
+	  uv run --quiet --with kokoro-onnx --with soundfile --with espeakng-loader \
+	    --with phonemizer-fork python tts2.py "$$s" & \
+	done; wait
+	cd audio && uv run --quiet --with kokoro-onnx --with soundfile --with espeakng-loader \
+	  --with phonemizer-fork python make_dialogue.py
+
+slides-pdf:
+	cd slides && for f in 0*.md; do \
+	  npx slidev export "$$f" --output "pdf/$${f%.md}.pdf" \
+	    --timeout 180000 --wait 3000 --wait-until networkidle; \
+	done
+
+qa:
+	$(PY) references/templates/lab-qa-harness.py notebooks
+
+clean:
+	rm -rf slides/pdf audio/mp3 figures/*.png notebooks/*.ipynb

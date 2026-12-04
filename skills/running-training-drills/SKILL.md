@@ -1,0 +1,68 @@
+---
+name: running-training-drills
+description: Use when building the drill/retention layer of training material — flashcards, drill decks, cheat sheets, daily recall rituals, mock-interview setups, or when a learner has studied material but can't recall it under pressure. Triggers on "make flashcards/drill deck/cheat sheet", "help me memorize", "test me", "night before" prep.
+---
+
+# Running Training Drills
+
+## Overview
+
+Learning without a retention layer decays in days; performance moments are
+**recall under pressure**. Core principle: **drills test reconstruction, not
+recognition** — the learner must produce the answer from nothing, out loud,
+timed.
+
+Full methodology: see the **creating-training-materials** skill
+
+## The drill deck (per knowledge item)
+
+One card, three layers, revealed in order (v-clicks on slides, collapsed sections in md):
+
+1. **The question, verbatim** — the real performance stimulus
+2. **The strong answer** — thesis-first, one number, one volunteered caveat, ends on
+   a mechanism; ≤ the performance time budget (e.g. 90 seconds ≈ 210–230 words at ~150 wpm)
+3. **The trap** — the follow-up a senior examiner asks next, with its model answer
+
+Plus per card: an **anchor** — the figure/memory-image the answer hangs on.
+
+## The night-before artifact
+
+One page, hand-rewritten by the learner (typing is thinking): per item — one-sentence
+thesis, one number, one trap. Nothing else. If it doesn't fit one page, the
+prioritization (master/skim/ignore) wasn't brutal enough.
+
+## The daily ritual (10 minutes, non-negotiable)
+
+1. Yesterday's recall quiz, closed-book, **out loud**
+2. Re-record ONE performance answer from memory; score it objectively
+3. Flip through anchor images (the pictures ARE the memory)
+4. Log fumbled items → they open tomorrow's session
+
+## Objective scoring (make performance measurable)
+
+For spoken performance: record → transcribe (whisper) → compute duration, words,
+**WPM** (~150 target), filler-word count → log to CSV → trend across days. Rubric
+for AI grading, fixed and hostile: thesis-first, time budget, number present,
+caveat present, ends-on-mechanism, filler quotes, one follow-up question.
+
+**Mock performance prompt** (hand to any AI):
+> "Act as a hostile senior examiner. Ask me the questions one at a time [list].
+> After each answer: grade 1–10, say exactly what a real examiner would push on,
+> then ask that follow-up. Don't let vague answers slide."
+
+## Retention schedule
+
+- Days learning: daily ritual after each session
+- Days drilling: full deck, recorded, scored, weakest items re-drilled same day
+- Night before: cheat sheet rewritten by hand + heard once as audio
+- Performance morning: cheat sheet audio/page only — no new material
+
+## Common mistakes
+
+| Mistake | Fix |
+|---|---|
+| Flashcards test recognition ("what does X stand for?") | Cards test reconstruction ("answer this full question") |
+| No time pressure in drills | Every performance item has its real time budget, enforced |
+| Cheat sheet grows unbounded | One page; the prioritization table is the enforcement |
+| Skipping the daily ritual when busy | It's 10 minutes; it's the entire retention layer |
+| Vague mastery bar | Observable behaviors with numbers, defined at design time |

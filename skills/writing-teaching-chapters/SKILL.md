@@ -1,0 +1,88 @@
+---
+name: writing-teaching-chapters
+description: Use when writing long-form teaching content — a chapter, lesson, tutorial document, or explainer meant to build understanding from zero. Triggers include "write a chapter/document/lesson on X", "explain X properly end to end", or when training material is criticized as too compressed, too shallow, "just conclusions", or unreadable as a first-time learner.
+---
+
+# Writing Teaching Chapters
+
+## Overview
+
+A chapter is a **teaching session, not a reference page**. Core principle:
+*compression only works after expansion* — build the mechanism from zero, earn
+every conclusion, then let the reader compress it themselves.
+
+**Before writing — confirm the learner profile exists** (performance moment,
+real level, evidence inventory). Missing it? Route to
+**creating-training-materials** Phase 1 first — a chapter written without a
+learner diagnosis is written for nobody.
+
+Skeleton template: [templates/chapter-skeleton.md](templates/chapter-skeleton.md)
+Full methodology: see the **creating-training-materials** skill
+
+## The spine (11 parts, in order — this file is authoritative)
+
+1. **Cold open** — the real question/task verbatim + *why it's asked* (what signal it probes)
+2. **The problem before the solution** — what the world looked like before; why the
+   technology had to exist. Teach the *need* before the *mechanism*
+3. **Build the mechanism from zero** — step-by-step construction; each step earns the
+   next; micro-examples throughout; analogies made precise (test where they break)
+4. **The mechanism in depth** — embed figures *at point-of-use*, not in a gallery
+5. **Worked example with real numbers** — arithmetic done by hand, end to end;
+   numbers make knowledge transferable
+6. **Failure modes as stories** — real incidents: symptom → diagnosis → layered fix
+7. **Tradeoff reasoning** — not just "what" but *why the alternative loses*
+8. **Misconception clinic** — each wrong belief dismantled: why it's tempting, what's
+   true, how to notice you're doing it. This is where seniority lives
+9. **Spiral bridge** — explicit connections to the previous and next topic
+10. **Retrieval practice** — recall questions (answers collapsed), trap questions with
+    model answers, go-deeper pointers
+11. **Go-deeper appendix** — skim-tier terms with one-line definitions + exact
+    AI-expansion prompts ("teach me X with a worked example — then quiz me")
+
+**Extended sections** (production-grade deep dives: full traces, capacity math,
+protocol walkthroughs) are **optional add-ins** between parts 9 and 10 — they add
+mechanism or arithmetic, never length for its own sake. If the linked skeleton
+shows them, they're optional; this file wins on any conflict.
+
+## Rules that make it teach
+
+- **Explain from zero on purpose** — the reader must be able to *re-transmit* it.
+  If a sentence assumes the conclusion, expand it.
+- **One idea per paragraph; signpost** ("here's the part everyone gets wrong…")
+- **Predict-first prompts** at key junctures: "Before reading on: what do you think
+  happens if…?" — the prediction gap is the learning moment
+- **Every recommendation carries its boundary.** A chapter should volunteer at
+  least three limitations (one per major recommendation section, §3–§7).
+- **Numbers over adjectives** — every claim that can carry a number, carries one.
+  Label each number `[measured]` (from the lab/artifact) or `[order-of-magnitude]`
+  (from documented rates) — a worked example should be reproducible in the lab
+  where feasible; if environment-specific, state the environment.
+- **Word budget:** 3,500–6,000 words core. Rough allocation: cold open + problem
+  ≈ 20%, mechanism (+depth) ≈ 35%, worked example ≈ 15%, failures/tradeoffs/
+  clinic/spiral ≈ 25%, retrieval + go-deeper ≈ 5%. Extended sections sit outside
+  the core band.
+- **Misconception selection:** pick the 3–6 that (a) change a real decision or
+  (b) actually surfaced in conversations/incidents. Not the ten you can name.
+- **Standalone chapters:** if no curriculum context exists, the spiral bridge
+  connects to adjacent knowledge the learner already has ("what they knew before,
+  what they'll likely meet next") — or omit it and say why.
+- **No orphan content:** every section maps to a performance behavior (else cut it)
+- **Lab optional:** a chapter may ship without a lab — say so explicitly in the
+  header instead of referencing a notebook that doesn't exist.
+
+## Voice and honesty
+
+- Conclusions are *earned*, never asserted: show the naive approach failing first
+- The misconception clinic is written with respect, not mockery — the misconception
+  is tempting *because* it's almost right
+
+## Common mistakes
+
+| Mistake | Fix |
+|---|---|
+| Reference-page tone ("X is Y. X does Z.") | Rewrite as narrative: problem → attempt → mechanism |
+| Figures in a pile at the end | Embed at point-of-use, referenced from the text |
+| Quiz tests recognition | Quiz tests *reconstruction* (say it out loud, from memory) |
+| Skipping the "problem before solution" | The reader can't value a solution to a problem they don't feel |
+| Writing without a learner profile | Route to the orchestrator's Phase 1 first |
+| Unlabeled numbers / unreproducible worked examples | Label `[measured]` vs `[order-of-magnitude]`; state the environment |

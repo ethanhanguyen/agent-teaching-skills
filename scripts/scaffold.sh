@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# scaffold.sh — bootstrap a training-material project for any topic in minutes.
+# Usage: scaffold.sh <target-dir> "<topic name>"
+set -euo pipefail
+
+TARGET="${1:?usage: scaffold.sh <target-dir> \"<topic>\"}"
+TOPIC="${2:?usage: scaffold.sh <target-dir> \"<topic>\"}"
+SRC="$(cd "$(dirname "$0")/.." && pwd)"   # repo root
+
+mkdir -p "$TARGET"
+cd "$TARGET"
+
+# Layer skeleton (L0-L4)
+mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills scripts
+
+# Templates
+cp "$SRC/templates/master-plan-starter.md" 00_MASTER_PLAN.md
+cp "$SRC/skills/writing-teaching-chapters/templates/chapter-skeleton.md" chapters/01_first_ch.md
+cp "$SRC/templates/Makefile" Makefile
+cp "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py" scripts/lab_qa.py
+cp "$SRC/skills/creating-training-materials/references/PITFALLS.md" PITFALLS.md
+
+# Starter pyproject (labs env)
+cat > pyproject.toml <<EOF
+[project]
+name = "$(basename "$TARGET" | tr ' -' '__')-training"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["numpy", "requests", "matplotlib", "ipykernel"]
+
+[tool.uv]
+package = false
+EOF
+
+# Shared LLM client with stub mode (copy from any installed skill example if present,
+# else minimal inline version)
+cat > notebooks/_llm.py <<'EOF'
+"""Shared client for labs: chat() / embed() with deterministic stub mode.
+Set LLM_STUB=1 to force offline mode; set API key env var for real mode.
+Adapt BASE_URL/model names to your provider."""
+import hashlib, math, os, re
+from pathlib import Path
+
+ENV = Path(__file__).resolve().parent.parent / ".env"
+BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1")
+MODEL = os.environ.get("CHAT_MODEL", "gpt-4o-mini")
+if ENV.exists():
+    for line in ENV.read_text().splitlines():
+        if "=" in line and not line.strip().startswith("#"):
+            k, _, v = line.partition("=")
+            os.environ.setdefault(k.strip(), v.strip())
+
+API_KEY = os.environ.get("API_KEY", "")
+STUB = os.environ.get("LLM_STUB") == "1" or not API_KEY
+
+def chat(messages, model=None, temperature=0.7, max_tokens=512):
+    import requests
+    if STUB:
+        return "stub answer"
+    if isinstance(messages, str):
+        messages = [{"role": "user", "content": messages}]
+    r = requests.post(f"{BASE_URL}/chat/completions", timeout=60,
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        json={"model": model or MODEL, "messages": messages,
+              "temperature": temperature, "max_tokens": max_tokens})
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"]
+
+def embed(texts, model=None):
+    import requests
+    if STUB:
+        return [_hash_embed(t) for t in texts]
+    r = requests.post(f"{BASE_URL}/embeddings", timeout=60,
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        json={"model": model or "text-embedding-3-small", "input": texts})
+    r.raise_for_status()
+    return [d["embedding"] for d in sorted(r.json()["data"], key=lambda d: d["index"])]
+
+def _hash_embed(text, dim=256):
+    vec = [0.0] * dim
+    for tok in re.findall(r"[a-z0-9]+", text.lower()):
+        h = int(hashlib.md5(tok.encode()).hexdigest(), 16)
+        vec[h % dim] += 1.0
+    n = math.sqrt(sum(v * v for v in vec)) or 1.0
+    return [v / n for v in vec]
+EOF
+
+# Build scripts (notebook converter)
+cat > notebooks/build_notebooks.py <<'EOF'
+"""Build .ipynb from percent-format .py sources in src/."""
+import json
+from pathlib import Path
+
+SRC = Path(__file__).parent / "src"
+OUT = Path(__file__).parent
+
+def parse(path):
+    cells = []
+    for block in path.read_text().split("# %%")[1:]:
+        lines = block.split("\n")
+        first, body = lines[0].strip(), "\n".join(lines[1:]).strip("\n")
+        if first == "[markdown]":
+            body = "\n".join(__import__("re").sub(r"^#( |$)", "", ln) for ln in body.split("\n"))
+            cells.append(("markdown", body))
+        else:
+            cells.append(("code", body))
+    return cells
+
+for src in sorted(SRC.glob("*.py")):
+    nb_cells = []
+    for kind, body in parse(src):
+        c = {"cell_type": kind, "metadata": {}, "source": body.split("\n")}
+        if kind == "code":
+            c["outputs"], c["execution_count"] = [], None
+        nb_cells.append(c)
+    nb = {"cells": nb_cells, "metadata": {"kernelspec": {
+            "display_name": "Python 3", "language": "python", "name": "python3"}},
+          "nbformat": 4, "nbformat_minor": 5}
+    (OUT / f"{src.stem}.ipynb").write_text(json.dumps(nb, indent=1))
+    print(f"{src.stem}.ipynb: {len(nb_cells)} cells")
+EOF
+
+# .env template + gitignore
+printf 'API_KEY=\nCHAT_MODEL=gpt-4o-mini\nLLM_BASE_URL=https://api.openai.com/v1\n' > .env
+cat > .gitignore <<'EOF'
+.env
+.venv/
+__pycache__/
+node_modules/
+*.ipynb_checkpoints/
+audio/models/
+audio/mp3/
+slides/pdf/
+figures/*.png
+slides/public/figs/
+baselines.json
+*.log
+.DS_Store
+EOF
+
+# Placeholder README
+cat > README.md <<EOF
+# $TOPIC — Training Material
+
+Built with the [training-materials](https://github.com/ethanhanguyen/agent-teaching-skills) system.
+
+## Layers
+- \`chapters/\` — long-form teaching sessions (read first)
+- \`notebooks/\` — FAFO labs (run after reading; \`make notebooks\` to build)
+- \`figures/\` — visual anchors (make_figures.py)
+- \`slides/\` — Slidev rehearsal decks
+- \`audio/\` — narrated lessons + drill loop
+- \`drills/\` — drill deck + cheat sheet
+
+## Quick start
+\`\`\`bash
+uv sync && uv run --with jupyterlab jupyter lab   # labs
+make notebooks figures qa                          # build + verify
+\`\`\`
+Fill \`00_MASTER_PLAN.md\` first — it is the contract.
+EOF
+
+echo "Scaffolded $TOPIC at $TARGET"
+echo "Next: fill 00_MASTER_PLAN.md (the contract), then build layers L1 → L0."
