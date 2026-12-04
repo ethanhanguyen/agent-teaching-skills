@@ -4,13 +4,14 @@
 PY ?= uv run --quiet python
 UV_PY := uv run --quiet
 
-.PHONY: notebooks figures audio slides-pdf qa coherence clean help
+.PHONY: notebooks figures audio slides-pdf pdf qa coherence clean help
 
 help:
 	@echo "make notebooks   - build .ipynb from notebooks/src/*.py"
 	@echo "make figures     - generate all figures from experiment code"
 	@echo "make audio       - regenerate all MP3s from audio/scripts/"
 	@echo "make slides-pdf  - export all decks to slides/pdf/"
+	@echo "make pdf         - export chapters/syllabus/quickref/drills to pdf/ (needs Chrome)"
 	@echo "make qa          - compile all notebook cells + stub-run labs"
 	@echo "make coherence   - check layers against MASTER_PLAN CANON (drift gate)"
 	@echo "make clean       - remove generated artifacts"
@@ -40,8 +41,15 @@ slides-pdf:
 qa:
 	$(PY) scripts/lab_qa.py notebooks
 
+pdf:
+	@files=""; \
+	for g in "chapters/*.md" "drills/*.md" "0[1-9]*.md"; do \
+	  for f in $$g; do [ -f "$$f" ] && files="$$files $$f"; done; done; \
+	[ -n "$$files" ] && ./scripts/export_pdf.sh $$files || \
+	  echo "nothing to export (no chapters/drills/root quickref md yet)"
+
 coherence:
 	./scripts/coherence_check.sh .
 
 clean:
-	rm -rf slides/pdf audio/mp3 figures/*.png notebooks/*.ipynb
+	rm -rf slides/pdf audio/mp3 figures/*.png notebooks/*.ipynb pdf

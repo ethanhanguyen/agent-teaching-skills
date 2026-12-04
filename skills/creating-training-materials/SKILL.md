@@ -58,6 +58,13 @@ Get explicit answers to:
 
 ### Phase 3 — Build layers in order
 
+**First: generate `01_SYLLABUS.md`** from the master plan (template:
+`templates/syllabus-starter.md`) — dependency-ordered modules, per-day rows
+(read → listen → do → drill → output, exact file paths + module IDs), checkpoint
+gates vs the mastery bar, spaced-review slots. It is the learner's routing table
+into every layer; update it as layers land. An OFF layer shows as **OFF** in its
+row — never silently missing.
+
 | Phase | Skill to load |
 |---|---|
 | Long-form chapters (L1) | **writing-teaching-chapters** |
@@ -94,6 +101,8 @@ CANON (append-only) before anything builds on them.
 
 Daily ritual (recall quiz → re-record → check anchors), spaced practice, drill to
 the mastery bar, re-measure. The retention layer is a first-class build.
+**`01_SYLLABUS.md` is the drill-phase checklist** — its checkpoint gates decide
+advancement; its spaced-review rows are ordered weakest-first from the drill log.
 
 ## Common mistakes
 

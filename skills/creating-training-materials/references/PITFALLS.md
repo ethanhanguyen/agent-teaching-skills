@@ -72,6 +72,23 @@ Check this list **before** generating batches and **before** declaring done.
   A half-written MP3 from a killed job looks like a healthy file until played.
 - [ ] **Model files gitignored**, downloaded by a setup step, never committed.
 
+## PDF export (md → pdf)
+
+- [ ] **PDFs are build artifacts, never hand-edited** — regenerate from the md
+  source (`make pdf` / `scripts/export_pdf.sh`), same rule as MP3s.
+- [ ] **Verify every export:** `%PDF` magic + non-trivial size catches a blank
+  run; then *visually inspect page 1* — a blank diagram in a PDF is discovered
+  by the learner, not by you. (A real build shipped blank-diagram PDFs once.)
+- [ ] **Chrome headless, not pandoc+LaTeX** — code blocks and tables survive;
+  pandoc mangles them more often than not.
+- [ ] **Angle-bracket placeholders get eaten:** md→HTML converters treat
+  `<X min>` / `<Title>` as raw HTML and silently delete them. Escape `<`/`>`
+  before conversion, except allowed raw tags (`<details>`, `<summary>`, `<br>`)
+  — export_pdf.sh does this; keep it that way.
+- [ ] **`<details>` solutions print collapsed** — hidden solutions in a printed
+  cheat sheet are invisible solutions. Force-open every `<details>` before
+  print (small load script); export_pdf.sh does this.
+
 ## Material-design QA (non-tool, but fails like a tool)
 
 - [ ] **Every claim demonstrated by a runnable artifact** — or cut the claim.

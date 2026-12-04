@@ -15,11 +15,14 @@ mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,mo
 
 # Templates
 cp "$SRC/templates/master-plan-starter.md" 00_MASTER_PLAN.md
+cp "$SRC/templates/syllabus-starter.md" 01_SYLLABUS.md
 cp "$SRC/skills/writing-teaching-chapters/templates/chapter-skeleton.md" chapters/01_first_ch.md
 cp "$SRC/templates/Makefile" Makefile
 cp "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py" scripts/lab_qa.py
 cp "$SRC/scripts/coherence_check.sh" scripts/coherence_check.sh
 chmod +x scripts/coherence_check.sh
+cp "$SRC/scripts/export_pdf.sh" scripts/export_pdf.sh
+chmod +x scripts/export_pdf.sh
 cp "$SRC/skills/creating-training-materials/references/PITFALLS.md" PITFALLS.md
 
 # Starter pyproject (labs env)
@@ -133,6 +136,7 @@ node_modules/
 audio/models/
 audio/mp3/
 slides/pdf/
+pdf/
 figures/*.png
 slides/public/figs/
 baselines.json
@@ -147,19 +151,21 @@ cat > README.md <<EOF
 Built with the [training-materials](https://github.com/ethanhanguyen/agent-teaching-skills) system.
 
 ## Layers
+- \`01_SYLLABUS.md\` — the day-by-day routing table (read → listen → do → drill)
 - \`chapters/\` — long-form teaching sessions (read first)
 - \`notebooks/\` — FAFO labs (run after reading; \`make notebooks\` to build)
 - \`figures/\` — visual anchors (make_figures.py)
 - \`slides/\` — Slidev rehearsal decks
-- \`audio/\` — narrated lessons + drill loop
+- \`audio/\` — narrated lessons + recall quiz + drill loop
 - \`drills/\` — drill deck + cheat sheet
 
 ## Quick start
 \`\`\`bash
 uv sync && uv run --with jupyterlab jupyter lab   # labs
-make notebooks figures qa coherence                # build + verify
+make notebooks figures qa coherence pdf           # build + verify + export PDFs
 \`\`\`
-Fill \`00_MASTER_PLAN.md\` first — it is the contract.
+Fill \`00_MASTER_PLAN.md\` first — it is the contract. The syllabus routes you
+through everything else, day by day.
 EOF
 
 echo "Scaffolded $TOPIC at $TARGET"

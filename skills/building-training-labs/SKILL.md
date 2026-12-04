@@ -49,6 +49,12 @@ Keep the converter in the repo (`build_notebooks.py`); notebooks are build artif
    - Exercise 3 (stretch): one design-level question
    - Solutions in `<details>` blocks, written as explanations not just code
 4. **Chapter cross-references** — each exercise cites the section that teaches it
+5. **Diagnose-the-failure exercise** — after a break-on-purpose section: hand the
+   learner the *verified* broken output (the real stack trace / wrong figure)
+   and demand root cause + fix order BEFORE revealing the fix. Diagnosis-first
+   is the skill; reading the fix is entertainment. Ground truth rule: run the
+   break yourself and paste what actually happened — never an imagined failure
+   (same rule as figures: the artifact must demonstrate the claim).
 
 ## Shared client + stub mode (mandatory for any API-touching lab)
 

@@ -1,8 +1,10 @@
 # agent-teaching-skills
 
 > **Agent skills that turn any topic into a complete, verified training system** —
-> teaching chapters, runnable labs, real-data figures, rehearsal slides,
-> podcast-quality audio, and a measurable drill layer.
+> a day-by-day syllabus, teaching chapters, runnable labs, real-data figures,
+> rehearsal slides, podcast-quality audio (+ an audible recall quiz), and a
+> measurable drill layer. Learner-facing reading material exports to PDF;
+> markdown stays the machine-readable source of truth.
 > Works with Claude Code, OpenCode, and Codex.
 
 **Diagnose → Design → Build → Verify → Drill** — *compression only works after expansion.*
@@ -25,13 +27,13 @@ MP3s from killed jobs) are catalogued in the skills' pitfall lists.
 
 | Skill | Use it for |
 |---|---|
-| **[creating-training-materials](skills/creating-training-materials/)** | the orchestrator — diagnosing the learner, designing the layer plan, routing the build |
+| **[creating-training-materials](skills/creating-training-materials/)** | the orchestrator — diagnosing the learner, designing the layer plan, routing the build, generating the syllabus |
 | **[writing-teaching-chapters](skills/writing-teaching-chapters/)** | long-form teaching sessions (the 11-part spine, misconception clinic, worked numbers) |
 | **[building-training-labs](skills/building-training-labs/)** | predict-first notebooks with break-on-purpose experiments + a QA harness |
 | **[creating-training-figures](skills/creating-training-figures/)** | figures generated from real experiment data; one "killer failure figure" per module |
 | **[building-training-slides](skills/building-training-slides/)** | Slidev drill decks (question → commit → reveal), reliable PDF export |
-| **[producing-training-audio](skills/producing-training-audio/)** | speech-native narrated lessons + a record→transcribe→score drill loop |
-| **[running-training-drills](skills/running-training-drills/)** | reconstruction drills, daily retention ritual, night-before one-pager, mock-examiner prompts |
+| **[producing-training-audio](skills/producing-training-audio/)** | speech-native narrated lessons, an audible recall quiz (weakest-first daily mix), and a record→transcribe→score drill loop |
+| **[running-training-drills](skills/running-training-drills/)** | reconstruction drills, daily retention ritual, hostile cascades, learner-authored cards, night-before one-pager, mock-examiner prompts |
 
 ## Install
 

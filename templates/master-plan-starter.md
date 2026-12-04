@@ -28,6 +28,7 @@ go deeper on demand. **Time:** <N days, ~X min/day>.
 | Labs | <count> × ≤<min> each (≈ 30% of daily budget) | daily minutes |
 | Layers ON | <figures / slides / audio / labs / chapters / quickref> | format preferences |
 | Layers OFF — skip that skill | <...> | format preferences |
+| PDF exports | <on/off — learner-facing PDFs of syllabus/chapters/quickref/drills; `make pdf`> | reading preference (phone/print/no-terminal learners) |
 | Drill intensity | <deck size, mock count, ritual length> | performance moment + days |
 | Story → module map | <S01→M03, ...> | evidence inventory |
 
@@ -80,6 +81,13 @@ L0 QUICKREF  0X_*.md                       → compressed 20%
 ```
 
 ## Schedule
+
+> The day-by-day routing — which file to read/listen/do/drill, with exact paths,
+> checkpoint gates, and spaced-review slots — lives in **`01_SYLLABUS.md`**,
+> generated FROM this plan's CANON + BUILD SPEC (template:
+> `templates/syllabus-starter.md`). This section is the one-line-per-day
+> contract; the syllabus is the authoritative, learner-facing expansion. Update
+> the syllabus as layers land; don't fork the schedule into two sources.
 
 | Day | Chapter + Lab | Output by end of day |
 |---|---|---|

@@ -34,6 +34,10 @@ One card, three layers, revealed in order (v-clicks on slides, collapsed section
 
 Plus per card: an **anchor** — the figure/memory-image the answer hangs on.
 
+The deck has **three renderings of the same cards** — never author content
+twice: slides (v-click reveal), this md, and the **audio recall quiz**
+(question → 5–7 s silence → compressed answer; see producing-training-audio).
+
 ## The night-before artifact
 
 One page, hand-rewritten by the learner (typing is thinking): per item — one-sentence
@@ -66,6 +70,18 @@ caveat present, ends-on-mechanism, filler quotes, one follow-up question.
 - Night before: cheat sheet rewritten by hand + heard once as audio
 - Performance morning: cheat sheet audio/page only — no new material
 
+## Two more exercises that earn their keep
+
+1. **Timed hostile cascade** — formalize the mock prompt above into a written
+   artifact: question → trap → *deeper trap*, each step with its own time
+   budget. The chain forces depth; a flat Q&A list lets the learner plateau at
+   their rehearsed first answer.
+2. **Learner-authored cards** — the learner writes 3 exam questions + answers
+   per module; check them against CANON before anything enters the deck.
+   Strongest generation effect available, and the byproduct is valuable: wrong
+   facts the learner believed become **trap cards**; genuinely new facts go into
+   CANON (append-only) like any other.
+
 ## Common mistakes
 
 | Mistake | Fix |
@@ -75,3 +91,4 @@ caveat present, ends-on-mechanism, filler quotes, one follow-up question.
 | Cheat sheet grows unbounded | One page; the prioritization table is the enforcement |
 | Skipping the daily ritual when busy | It's 10 minutes; it's the entire retention layer |
 | Vague mastery bar | Observable behaviors with numbers, defined at design time |
+| Quiz/audio questions authored separately from the deck | The deck is the single source; slides + audio quiz render it |
