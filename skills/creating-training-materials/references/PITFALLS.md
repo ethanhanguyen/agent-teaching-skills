@@ -104,3 +104,8 @@ Check this list **before** generating batches and **before** declaring done.
 - [ ] **Numbers labeled by provenance:** `[measured]` vs `[order-of-magnitude]` —
   unlabeled environment-specific numbers force the reader to guess whether they
   can reproduce or even trust them.
+- [ ] **Facts carry typed provenance, not recalled citations** — a CANON number
+  sourced from model memory (or a citation that was never fetched) is an
+  invention with good grammar. Only `exec:` (real-run output — stub mode does
+  not count), `src:` (fetched + quoted in `verify/provenance/`), or `user:`
+  (learner material). `make coherence` fails unprovenanced facts.

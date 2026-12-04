@@ -26,7 +26,16 @@ idempotent: already-fresh projects report `FRESH`.
 
 ## Convention changelog
 
-### v1 (current) — over v0 (pre-lock legacy projects)
+### v1.1 (current) — CANON provenance gate
+
+| Change | Migration |
+|---|---|
+| CANON Numbers require **typed provenance**: `exec:<path>` (real-run output; stub receipts rejected), `src:<URL>` (receipt `verify/provenance/<FID>.md` with url/fetched/quote), or `user:<path>` — memory is not a source | re-provenance existing facts (doctor flags them): fetch the source and write the receipt, point at a saved run output in `verify/runs/`, or cut the fact |
+| New `scripts/provenance_check.py`; `make coherence` now runs `provenance` first | adopt via doctor (`.new` or refresh), then `make coherence` |
+| Lab-QA receipt carries `run_mode` (stub/real) | re-run `make qa --smoke`-equivalent to stamp real runs |
+| `verify/provenance.json` + receipts ship in the Course Package verify/ section | re-export when you next package |
+
+### v1 — over v0 (pre-lock legacy projects)
 
 | Change | Migration |
 |---|---|

@@ -37,6 +37,7 @@ Get explicit answers to:
 3. **Timeline** (pacing is content) and **daily time budget**
 4. **Format preferences** (docs / notebooks / slides / audio?)
 5. **Available evidence:** the learner's real projects, numbers, war stories
+6. **Destination directory:** where the project lives (scaffold.sh target). Ask explicitly; propose a default like `~/<topic-slug>` and confirm.
 
 ### Phase 2 — Design
 
@@ -53,8 +54,17 @@ Get explicit answers to:
 - Pick the **keystone mental model**: one sentence that organizes the whole domain
 - Brutal prioritization table per concept: **master / skim / delegate-to-AI / ignore**
 - Fill the **CANON section** of the master plan: keystone sentence, glossary
-  (canonical terms + banned synonyms), numbered facts with sources, story bank,
-  module IDs (M01…). This is the coherence contract for every downstream layer.
+  (canonical terms + banned synonyms), numbered facts with **typed provenance**,
+  story bank, module IDs (M01…). This is the coherence contract for every
+  downstream layer.
+- **Provenance rule (truthfulness gate):** every CANON Number cites where it
+  comes from in reality — `exec:<path>` (a file produced by a real run; the
+  lab-QA receipt's `run_mode` must be `real`, stub output is not evidence),
+  `src:<URL>` (a page you actually fetched during the build — websearch /
+  webfetch / docs lookup, quote saved to `verify/provenance/<FID>.md`), or
+  `user:<path>` (learner's own material). **Citing from memory is banned:**
+  a recalled number or recalled citation is an unverified claim. `make
+  coherence` runs `provenance_check.py` and fails unprovenanced facts.
 
 ### Phase 3 — Build layers in order
 
@@ -92,6 +102,10 @@ CANON (append-only) before anything builds on them.
 - Every generated figure/PDF/slide gets **visually inspected** (render → look)
 - **Sample gate before batch:** generate ONE sample artifact, get learner sign-off, then batch
 - Every claim in the material must be demonstrated by a runnable artifact — or cut
+- **Provenance gate:** run `make coherence` — it first checks every CANON fact
+  has typed provenance (`exec:` real-run output / `src:` fetched receipt /
+  `user:` material) before checking layer drift; `verify/provenance.json` lands
+  with the other receipts
 - **Coherence gate:** every number in slides/audio/drills exists in CANON; terms
   match the glossary (no banned synonyms); artifacts cite module IDs (`M03`);
   every module has its chapter + figure + drill (where layers are ON). Run
@@ -122,4 +136,5 @@ validation does not ship.
 | Skipping the evidence inventory | Generic material → generic learner |
 | Mass-generating before a sample gate | One sample, sign-off, then batch |
 | Layers drift apart (numbers/terms contradict across chapters vs slides vs drills) | CANON section + derived-from rule + `make coherence` gate |
+| Fact sourced "from memory" (a recalled number or citation) | Typed provenance: exec:/src:/user: only — fetch the source or measure it, or cut the fact |
 | Preferences collected but ignored (days/budget/formats don't change the build) | Derive the BUILD SPEC in Phase 2; sub-skills read it, layers OFF = skill skipped |

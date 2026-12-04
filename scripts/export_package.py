@@ -185,6 +185,12 @@ def collect(project: Path) -> dict[str, list[Path]]:
     for cand in ("verify/lab_qa.json", "lab_qa.json"):
         if (project / cand).exists():
             g["verify"].append(project / cand)
+    for cand in ("verify/provenance.json", "provenance.json"):
+        if (project / cand).exists():
+            g["verify"].append(project / cand)
+    prov_dir = project / "verify" / "provenance"
+    if prov_dir.is_dir():
+        g["verify"] += sorted(prov_dir.glob("*.md"))
     return g
 
 

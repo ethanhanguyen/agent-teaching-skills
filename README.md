@@ -15,8 +15,10 @@ AI-generated training material fails the same way every time: a **cheat sheet
 masquerading as a teacher** — dense conclusions with no build-up, unverified code,
 markdown dumped into TTS, slides that summarize instead of drill. These skills
 encode the opposite: a 5-layer system (evidence / drill / labs / chapters /
-quick-ref) where understanding is built before it's compressed, and **every claim
-is executed before it ships**.
+quick-ref) where understanding is built before it's compressed, **every claim
+is executed before it ships**, and every canonical number carries **typed
+provenance** — a real-run output, a fetched-and-quoted source, or the learner's
+own material. Model memory is not a source.
 
 Extracted from a real deployment: a full 7-day interview-prep build whose
 failure modes (a regression gate that punished improvements, an attention demo

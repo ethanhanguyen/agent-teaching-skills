@@ -42,14 +42,22 @@ list is OFF — its skill is skipped entirely.
 > Downstream layers (slides, audio, drills, figures) are generated FROM the
 > upstream artifact + this section. They compress and re-author; they never
 > invent facts. New facts get appended here (append-only) before use.
+> Every Number carries typed provenance (exec:/src:/user:); the gate
+> (`make coherence` → provenance_check.py) fails facts sourced from memory.
 
 **Keystone:** <the one sentence, verbatim — repeated in every layer>
 
 **Glossary** (canonical term: definition; banned synonyms are drift):
 - <term>: <one-line definition> (banned: <synonym1>, <synonym2>)
 
-**Numbers** (fact ID: value + what it measures — source):
-- F01: <e.g. 50ms→25ms, p95 latency> — source: <lab 03 / figure 02>
+**Numbers** (fact ID: value + what it measures — typed provenance; memory is
+not a source. `exec:` = file produced by a real run · `src:` = URL fetched
+during the build, receipt goes in `verify/provenance/<FID>.md` · `user:` =
+learner's own material):
+
+- F01: <e.g. 50ms→25ms, p95 latency> — source: exec:verify/runs/m03_latency.json
+- F02: <value + what it measures> — source: src:<URL>
+- F03: <value + what it measures> — source: user:<path/to/learner/file>
 
 **Story bank** (story ID: project → numbers → module):
 - S01: <project> → <numbers> → <module>

@@ -17,8 +17,15 @@ Labs are the **producers of measured facts** — other layers quote what you
 measure. Read the master plan's **CANON** + **BUILD SPEC** first (how many labs,
 time cap per lab, which modules are ON). Each lab cites the chapter sections it
 serves; when an experiment produces a number other layers will repeat, append it
-to CANON Numbers with a fact ID + source — that becomes the *only* version any
-layer may state. If the BUILD SPEC caps or omits labs, honor it.
+to CANON Numbers with a fact ID + **typed provenance** — that becomes the *only*
+version any layer may state. If the BUILD SPEC caps or omits labs, honor it.
+
+A lab-measured CANON fact cites `exec:<path>` where `<path>` is the saved
+measured output (write it to `verify/runs/<label>.json` from the lab cell, or
+point at `verify/lab_qa.json` for an API-behavior fact). The provenance gate
+only counts **real** runs: a stub-mode number is a placeholder, not evidence —
+re-run against the real system (QA harness SMOKE sets `run_mode: real`) before
+canonizing.
 
 ## Authoring pattern: percent-format sources + generated notebooks
 

@@ -21,8 +21,10 @@ a package that fails validation does not ship.
 ## Source contract
 
 You package a **finished, verified project** — never a half-built one. Prereqs:
-all layers ON in the BUILD SPEC exist, `make coherence` passes, QA receipts
-exist (`verify/`-class outputs). Packaging is a derivative step: everything in
+all layers ON in the BUILD SPEC exist, `make coherence` passes (it runs the
+provenance gate first: every CANON fact typed `exec:`/`src:`/`user:`),
+QA receipts exist (`verify/`-class outputs, including `verify/provenance.json`
+and the `verify/provenance/*.md` source receipts — the exporter collects them). Packaging is a derivative step: everything in
 the package is derived from the project's sources; you re-author nothing except
 the semantic manifest fields, and those only *re-express* MASTER_PLAN/CANON —
 never invent. New fact mid-packaging ⇒ append to CANON first, rebuild affected
@@ -111,4 +113,5 @@ The exporter enforces this split; don't fight it by hand-adding files.
 | Renaming concept ids on v2 | Ids are stable — the mastery ledger depends on it |
 | Shipping MP3 because ffmpeg is missing | Install ffmpeg (brew install ffmpeg); Opus halves transfer cost |
 | Inventing a concept graph from memory | Derive from the prioritization table + module scopes |
+| Packaging with unprovenanced CANON facts | `make coherence` runs the provenance gate first — fix the facts, not the package |
 | Exporting without QA receipts | Package ships unbadged; usually not what you want || Deck content differing from drill_bank.json | The bank is derived from the deck, one item per card, verbatim questions |

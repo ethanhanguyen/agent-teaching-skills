@@ -12,7 +12,9 @@ Exit 0 = all green.
 
 Writes a machine-readable receipt to verify/lab_qa.json (cwd-relative;
 `make qa` runs from the project root) — input to the Course Package's
-verify/ section (docs/COURSE_PACKAGE_SPEC.md §8).
+verify/ section (docs/COURSE_PACKAGE_SPEC.md §8). The receipt carries a
+`run_mode` field (stub|real): `real` means the SMOKE step actually ran, which
+is what lets CANON `exec:` facts cite this receipt (see provenance_check.py).
 """
 import json
 import sys
@@ -21,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 RECEIPT = {"gate": "lab_qa", "generated_at": None, "status": "pass",
-           "steps": {}, "notebooks": {}}
+           "run_mode": "stub", "steps": {}, "notebooks": {}}
 
 
 def code_cells(nb_path: Path):
@@ -110,6 +112,8 @@ def smoke(notebooks, real):
         print(f"SMOKE {name}: {results[name]}")
     RECEIPT["steps"]["SMOKE"] = "pass" if results else "skipped"
     RECEIPT["smoke"] = results
+    if results:
+        RECEIPT["run_mode"] = "real"   # numbers from this receipt count as measured
     return True
 
 

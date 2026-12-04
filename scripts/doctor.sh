@@ -91,6 +91,7 @@ PYEOF
 # repo-owned file:  project_path|repo_source_path
 MANAGED=(
   "scripts/coherence_check.sh|scripts/coherence_check.sh"
+  "scripts/provenance_check.py|scripts/provenance_check.py"
   "scripts/export_pdf.sh|scripts/export_pdf.sh"
   "scripts/lab_qa.py|skills/building-training-labs/scripts/lab-qa-harness.py"
   "PITFALLS.md|skills/creating-training-materials/references/PITFALLS.md"
@@ -100,7 +101,7 @@ MANAGED=(
 echo "doctor: $PROJ  (skills $GIT_SHA, fix=$FIXMODE)"
 
 # --- 1. scaffold directories ------------------------------------------------------
-for d in chapters drills verify audio/scripts audio/mp3 figures notebooks/src slides/public/figs scripts; do
+for d in chapters drills verify/provenance verify/runs audio/scripts audio/mp3 figures notebooks/src slides/public/figs scripts; do
   if [[ ! -d "$PROJ/$d" ]]; then
     act "create dir" "$d/"
     (( FIXMODE )) && mkdir -p "$PROJ/$d"
@@ -146,6 +147,12 @@ if has "drills/deck.md" || has "drills/cheat_sheet.md" || has "07_DRILL_DECK.md"
 fi
 if ! has "01_SYLLABUS.md"; then
   MANUAL+=("generate 01_SYLLABUS.md from MASTER_PLAN [templates/syllabus-starter.md; creating-training-materials Phase 3]")
+fi
+# typed CANON provenance (v1.1): facts must cite exec:/src:/user:, never memory
+if [[ -f "$PROJ/00_MASTER_PLAN.md" ]] && grep -qE '^[[:space:]]*-[[:space:]]*F[0-9]+:' "$PROJ/00_MASTER_PLAN.md" 2>/dev/null; then
+  if ! grep -qE '^[[:space:]]*-[[:space:]]*F[0-9]+:.*source:[[:space:]]*(exec|src|user):' "$PROJ/00_MASTER_PLAN.md" 2>/dev/null; then
+    MANUAL+=("re-provenance CANON facts: typed exec:/src:/user: sources + verify/provenance/ receipts, then make coherence [creating-training-materials Phase 2]")
+  fi
 fi
 if ! has "verify/coherence.json"; then
   MANUAL+=("run: make coherence && make qa  (writes verify/ receipts)")

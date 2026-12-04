@@ -10,8 +10,9 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"   # repo root
 mkdir -p "$TARGET"
 cd "$TARGET"
 
-# Layer skeleton (L0-L4)
-mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills scripts verify
+# Layer skeleton (L0-L4); verify/provenance holds src: receipts, verify/runs
+# holds measured outputs cited by exec: facts
+mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills scripts verify/provenance verify/runs
 
 # Templates
 cp "$SRC/templates/master-plan-starter.md" 00_MASTER_PLAN.md
@@ -21,6 +22,8 @@ cp "$SRC/templates/Makefile" Makefile
 cp "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py" scripts/lab_qa.py
 cp "$SRC/scripts/coherence_check.sh" scripts/coherence_check.sh
 chmod +x scripts/coherence_check.sh
+cp "$SRC/scripts/provenance_check.py" scripts/provenance_check.py
+chmod +x scripts/provenance_check.py
 cp "$SRC/scripts/export_pdf.sh" scripts/export_pdf.sh
 chmod +x scripts/export_pdf.sh
 cp "$SRC/skills/creating-training-materials/references/PITFALLS.md" PITFALLS.md
@@ -173,6 +176,7 @@ GIT_SHA="$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 sha() { shasum -a 256 "$1" 2>/dev/null | cut -d' ' -f1; }
 python3 - "$TARGET/skills.lock" "$GIT_SHA" \
   "scripts/coherence_check.sh:$(sha "$SRC/scripts/coherence_check.sh")" \
+  "scripts/provenance_check.py:$(sha "$SRC/scripts/provenance_check.py")" \
   "scripts/export_pdf.sh:$(sha "$SRC/scripts/export_pdf.sh")" \
   "scripts/lab_qa.py:$(sha "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py")" \
   "PITFALLS.md:$(sha "$SRC/skills/creating-training-materials/references/PITFALLS.md")" \

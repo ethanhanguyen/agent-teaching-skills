@@ -52,7 +52,10 @@ package/
       drill_bank.json               # the machine-readable drill bank (see §4)
   verify/
     coherence.json                  # output/receipt of the coherence gate
-    lab_qa.json                     # output of the lab QA harness
+    lab_qa.json                     # output of the lab QA harness (run_mode: stub|real)
+    provenance.json                 # output of the CANON provenance gate
+    provenance/                     # per-fact src: receipts (url, fetched, quote)
+      F01.md
 ```
 
 Rules:
@@ -208,7 +211,12 @@ from MASTER_PLAN (append-only evolution across versions):
 
 - `verify/coherence.json` — mechanical coherence gate output (module IDs cited,
   numbers ∈ CANON, glossary compliance).
-- `verify/lab_qa.json` — lab harness results.
+- `verify/lab_qa.json` — lab harness results; `run_mode` is `stub` or `real`
+  (`real` ⇒ the SMOKE step ran — the only mode that counts as measured evidence
+  for CANON `exec:` facts).
+- `verify/provenance.json` — CANON provenance gate output: every fact's
+  provenance type (exec/src/user) and its checkable receipt. `src:` receipts
+  live in `verify/provenance/<FID>.md` (url, fetch date, verbatim quote).
 - **SHOULD** — present for a *verified* badge; missing ⇒ package is still
   valid but ships unbadged. Consumers MAY re-run the coherence gate
   themselves at ingest (they ship the same script).
