@@ -14,6 +14,15 @@ from imagination are decoration.
 
 Full methodology: see the **creating-training-materials** skill
 
+## Source contract
+
+Figures are generated **from real lab data** (never invented) and their
+annotations carry CANON facts. Read the master plan's **CANON** + **BUILD SPEC**
+first (figures ON?, which modules, one killer failure-figure per module). Titles
+and callouts quote canon numbers verbatim — a figure asserting a number that
+isn't in CANON gets the number appended to CANON (with its source) or gets
+fixed. Honest-annotation rule and canon are the same rule.
+
 ## The factory pattern
 
 One script (`make_figures.py`) generates ALL figures:

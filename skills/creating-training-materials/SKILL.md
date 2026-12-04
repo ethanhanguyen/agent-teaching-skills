@@ -41,10 +41,20 @@ Get explicit answers to:
 ### Phase 2 — Design
 
 - Map every topic to a **performance behavior**; cut what maps to nothing
+- **Derive the BUILD SPEC from the diagnosis** (write it into the master plan —
+  sub-skills read it instead of guessing): days → module count + depth mix
+  (≤2 days: drill-first, chapters skim-only; 3–7: Framework depth, 1 chapter/day;
+  >14: Master depth + recorded artifacts) · daily minutes → chapter word caps
+  (≈ reading minutes × 200 wpm) and lab count (labs ≈ 30% of budget) ·
+  format preferences → layers ON/OFF (an OFF layer means its skill is skipped) ·
+  level → explain-from-zero density · evidence inventory → story→module map
 - Build the **evidence inventory** (story bank): project → numbers → story per topic
 - Write the **measurable mastery definition** (observable behaviors with numbers)
 - Pick the **keystone mental model**: one sentence that organizes the whole domain
 - Brutal prioritization table per concept: **master / skim / delegate-to-AI / ignore**
+- Fill the **CANON section** of the master plan: keystone sentence, glossary
+  (canonical terms + banned synonyms), numbered facts with sources, story bank,
+  module IDs (M01…). This is the coherence contract for every downstream layer.
 
 ### Phase 3 — Build layers in order
 
@@ -61,12 +71,24 @@ Use **scaffold.sh** (repo root) to bootstrap the project skeleton first:
 `scaffold.sh <target-dir> "<topic>"` — folders, Makefile, `_llm.py` with stub mode,
 QA harness, templates. Then fill layers with the sub-skills.
 
+**Derived-from rule (how layers stay coherent):** every downstream layer is
+generated *FROM* the upstream artifact plus the master plan's CANON/BUILD SPEC —
+never from the model's memory. Slides ← that module's chapter. Audio script ←
+chapter. Drill cards ← the chapter's retrieval-practice section. Figures ← real
+lab data. Chapters ← master plan. Downstream layers compress and re-author
+natively; they never invent facts, terms, or numbers. New facts get appended to
+CANON (append-only) before anything builds on them.
+
 ### Phase 4 — Verify (non-negotiable)
 
 - Every runnable artifact gets **executed**: compile-all cells, stub-mode run, one real-API smoke test
 - Every generated figure/PDF/slide gets **visually inspected** (render → look)
 - **Sample gate before batch:** generate ONE sample artifact, get learner sign-off, then batch
 - Every claim in the material must be demonstrated by a runnable artifact — or cut
+- **Coherence gate:** every number in slides/audio/drills exists in CANON; terms
+  match the glossary (no banned synonyms); artifacts cite module IDs (`M03`);
+  every module has its chapter + figure + drill (where layers are ON). Run
+  `make coherence` (or `scripts/coherence_check.sh .`) for the mechanical part
 
 ### Phase 5 — Drill & retain
 
@@ -82,3 +104,5 @@ the mastery bar, re-measure. The retention layer is a first-class build.
 | Converting md → slides/audio verbatim | Re-author natively per medium |
 | Skipping the evidence inventory | Generic material → generic learner |
 | Mass-generating before a sample gate | One sample, sign-off, then batch |
+| Layers drift apart (numbers/terms contradict across chapters vs slides vs drills) | CANON section + derived-from rule + `make coherence` gate |
+| Preferences collected but ignored (days/budget/formats don't change the build) | Derive the BUILD SPEC in Phase 2; sub-skills read it, layers OFF = skill skipped |

@@ -51,7 +51,9 @@ cd agent-teaching-skills && ./scripts/install.sh
 **Start a training project for any topic:**
 ```bash
 ./scripts/scaffold.sh ~/my-topic-training "My Topic"
-# fill ~/my-topic-training/00_MASTER_PLAN.md — it's the contract — then build layers
+# fill ~/my-topic-training/00_MASTER_PLAN.md — it's the contract: the diagnosis
+# derives the BUILD SPEC (days→depth, layers on/off), and the CANON section
+# (glossary, numbers, module IDs) keeps every layer coherent — then build layers
 ```
 
 Then, in an agent session: *"create training materials for \<topic\>"* — the

@@ -4,7 +4,7 @@
 PY ?= uv run --quiet python
 UV_PY := uv run --quiet
 
-.PHONY: notebooks figures audio slides-pdf qa clean help
+.PHONY: notebooks figures audio slides-pdf qa coherence clean help
 
 help:
 	@echo "make notebooks   - build .ipynb from notebooks/src/*.py"
@@ -12,6 +12,7 @@ help:
 	@echo "make audio       - regenerate all MP3s from audio/scripts/"
 	@echo "make slides-pdf  - export all decks to slides/pdf/"
 	@echo "make qa          - compile all notebook cells + stub-run labs"
+	@echo "make coherence   - check layers against MASTER_PLAN CANON (drift gate)"
 	@echo "make clean       - remove generated artifacts"
 
 notebooks:
@@ -37,7 +38,10 @@ slides-pdf:
 	done
 
 qa:
-	$(PY) references/templates/lab-qa-harness.py notebooks
+	$(PY) scripts/lab_qa.py notebooks
+
+coherence:
+	./scripts/coherence_check.sh .
 
 clean:
 	rm -rf slides/pdf audio/mp3 figures/*.png notebooks/*.ipynb

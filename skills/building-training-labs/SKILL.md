@@ -11,6 +11,15 @@ A lab is a **guided experiment, not a demo**. Core principle: **predict → run 
 observe the gap → explain.** The prediction gap is the learning moment; code the
 learner merely watches teaches nothing.
 
+## Source contract
+
+Labs are the **producers of measured facts** — other layers quote what you
+measure. Read the master plan's **CANON** + **BUILD SPEC** first (how many labs,
+time cap per lab, which modules are ON). Each lab cites the chapter sections it
+serves; when an experiment produces a number other layers will repeat, append it
+to CANON Numbers with a fact ID + source — that becomes the *only* version any
+layer may state. If the BUILD SPEC caps or omits labs, honor it.
+
 ## Authoring pattern: percent-format sources + generated notebooks
 
 Never hand-write `.ipynb` JSON. Author `.py` files with markers, generate notebooks:

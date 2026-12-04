@@ -19,6 +19,17 @@ learner diagnosis is written for nobody.
 Skeleton template: [templates/chapter-skeleton.md](templates/chapter-skeleton.md)
 Full methodology: see the **creating-training-materials** skill
 
+## Source contract
+
+Chapters are the **upstream for every drill layer** — slides, audio, drills, and
+figures derive from what you write here. Before writing: read the master plan's
+**CANON** section (keystone, glossary, canonical numbers, story bank, module IDs)
+and **BUILD SPEC** (this chapter's depth target and word cap). Use canon terms
+verbatim (banned synonyms are drift), cite the module ID (`Module: M03`) in the
+header, and append any new load-bearing number/term to CANON (append-only) as
+you write. If the BUILD SPEC says chapters are skim-only or off, write to that
+spec — don't default to full depth.
+
 ## The spine (11 parts, in order — this file is authoritative)
 
 1. **Cold open** — the real question/task verbatim + *why it's asked* (what signal it probes)

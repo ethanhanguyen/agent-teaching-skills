@@ -18,6 +18,8 @@ cp "$SRC/templates/master-plan-starter.md" 00_MASTER_PLAN.md
 cp "$SRC/skills/writing-teaching-chapters/templates/chapter-skeleton.md" chapters/01_first_ch.md
 cp "$SRC/templates/Makefile" Makefile
 cp "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py" scripts/lab_qa.py
+cp "$SRC/scripts/coherence_check.sh" scripts/coherence_check.sh
+chmod +x scripts/coherence_check.sh
 cp "$SRC/skills/creating-training-materials/references/PITFALLS.md" PITFALLS.md
 
 # Starter pyproject (labs env)
@@ -155,7 +157,7 @@ Built with the [training-materials](https://github.com/ethanhanguyen/agent-teach
 ## Quick start
 \`\`\`bash
 uv sync && uv run --with jupyterlab jupyter lab   # labs
-make notebooks figures qa                          # build + verify
+make notebooks figures qa coherence                # build + verify
 \`\`\`
 Fill \`00_MASTER_PLAN.md\` first — it is the contract.
 EOF

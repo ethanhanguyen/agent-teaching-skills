@@ -11,6 +11,15 @@ Audio trains a different muscle than reading — usually the *performance* muscl
 (speaking under pressure) or the passive-review muscle (commute listening). Core
 principle: **audio must be authored as speech, not converted from text.**
 
+## Source contract
+
+Audio scripts are **derived from the module's chapter**, re-authored as speech —
+never from memory, never TTS'd prose. Read the master plan's **CANON** +
+**BUILD SPEC** first (audio ON? one file per module? target duration?). Spoken
+numbers are canon numbers verbatim — the normalization layer converts *symbols*
+to spoken words, never *facts* to new numbers. Cite the module ID in the script
+header. Layer OFF means no narrated lessons and no drill loop.
+
 ## The two audio products
 
 1. **Narrated lessons** — commute review. One file per module (~4–6 min).

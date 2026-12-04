@@ -15,6 +15,15 @@ Engine: **Slidev** (MIT, markdown = source of truth, Mermaid built in,
 presenter mode, PDF/PNG export). Methodology context:
 Full methodology: see the **creating-training-materials** skill (principle 8 — native authoring).
 
+## Source contract
+
+Slides are **derived from the module's chapter** — never generated from memory.
+Read the master plan's **CANON** + **BUILD SPEC** first (decks ON? one per
+module? depth target?). Questions, trap answers, and the numbers-to-remember
+slide quote canon terms/numbers verbatim and cite the module ID (`Module: M03`
+on the title slide). A number the chapter doesn't state doesn't belong on a
+slide — route it through the chapter into CANON first.
+
 ## Setup (exact install set — plain `playwright` does NOT satisfy the exporter)
 
 ```bash

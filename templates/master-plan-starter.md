@@ -17,6 +17,45 @@ go deeper on demand. **Time:** <N days, ~X min/day>.
 
 > **<One sentence that organizes the entire domain.>**
 
+## BUILD SPEC (derived from the diagnosis above — sub-skills read this, never guess)
+
+| Field | Value | Derives from |
+|---|---|---|
+| Days | <N> | timeline |
+| Daily budget | <X min> | timeline |
+| Depth mix | <Master + recorded / Framework / Skim-only, drill-first> | days + performance moment |
+| Chapters | <count> × ≤<W> words each | days, daily minutes (cap ≈ reading minutes × 200 wpm) |
+| Labs | <count> × ≤<min> each (≈ 30% of daily budget) | daily minutes |
+| Layers ON | <figures / slides / audio / labs / chapters / quickref> | format preferences |
+| Layers OFF — skip that skill | <...> | format preferences |
+| Drill intensity | <deck size, mock count, ritual length> | performance moment + days |
+| Story → module map | <S01→M03, ...> | evidence inventory |
+
+Defaults the orchestrator applies unless you override: ≤2 days → drill-first
+(chapters skim-only), 3–7 days → 1 chapter/day at Framework depth, >14 days →
+Master depth with recorded performance artifacts. Anything not in the Layers ON
+list is OFF — its skill is skipped entirely.
+
+## CANON (single source of truth — every layer reads this, never invents)
+
+> Downstream layers (slides, audio, drills, figures) are generated FROM the
+> upstream artifact + this section. They compress and re-author; they never
+> invent facts. New facts get appended here (append-only) before use.
+
+**Keystone:** <the one sentence, verbatim — repeated in every layer>
+
+**Glossary** (canonical term: definition; banned synonyms are drift):
+- <term>: <one-line definition> (banned: <synonym1>, <synonym2>)
+
+**Numbers** (fact ID: value + what it measures — source):
+- F01: <e.g. 50ms→25ms, p95 latency> — source: <lab 03 / figure 02>
+
+**Story bank** (story ID: project → numbers → module):
+- S01: <project> → <numbers> → <module>
+
+**Modules:**
+- M01: <one-line scope>
+
 ## The performance moments → where they're trained
 
 | # | Question/Task | Module | Depth target |

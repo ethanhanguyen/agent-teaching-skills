@@ -2,6 +2,7 @@
 
 > **Reading time:** ~XX minutes. **Lab:** `notebooks/nXX_<topic>.ipynb`.
 > **Performance moments served:** <list the real questions/tasks this chapter serves>.
+> **Module:** <M0X — module ID from the master plan CANON>.
 > **The one sentence for the end:** *<the keystone sentence the reader must be able to say>*.
 
 ---

@@ -14,6 +14,15 @@ timed.
 
 Full methodology: see the **creating-training-materials** skill
 
+## Source contract
+
+Drill cards are **derived from the chapter's retrieval-practice section** and
+its worked numbers — never from memory. Read the master plan's **CANON** +
+**BUILD SPEC** first (deck size, drill intensity, which modules are ON). Card
+answers quote canon numbers/terms verbatim and cite the module ID; a trap answer
+that contradicts the chapter is the classic drift bug. The night-before
+one-pager's numbers come from CANON Numbers, full stop. Layer OFF → no deck.
+
 ## The drill deck (per knowledge item)
 
 One card, three layers, revealed in order (v-clicks on slides, collapsed sections in md):

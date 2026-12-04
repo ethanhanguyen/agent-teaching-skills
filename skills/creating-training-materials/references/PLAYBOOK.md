@@ -7,7 +7,8 @@ including everything that went wrong and got fixed.
 ## The one-line distillation
 
 **Define the performance → diagnose the learner → mine their real evidence →
-expand before compressing → build one layer per job → make every claim runnable →
+expand before compressing → build one layer per job → hold one canon across
+layers → size the build from the learner's parameters → make every claim runnable →
 author natively per medium → graft on retention → drill to a measurable bar.**
 
 ## The 12 principles
@@ -78,6 +79,28 @@ AI drafts, converts, generates variants, plays hostile examiner, expands on dema
 (teach the learner the *expansion prompts*). But verify by execution, spot-check
 claims against primary sources, automate execution — never critical thinking.
 
+### 13. One canon, every layer derived from it
+Coherence across layers is not a tone-of-voice wish — it's a build mechanism.
+The master plan's CANON section (keystone sentence, glossary with banned
+synonyms, numbered facts with sources, story bank, module IDs) is the single
+source of truth; each downstream layer is generated FROM its upstream artifact
+plus the canon, never from model memory (slides ← chapter, audio ← chapter,
+drills ← chapter's retrieval practice, figures ← real lab data). New facts are
+append-only into CANON. Then verify mechanically: numbers and terms in
+slides/audio/drills must exist in CANON, artifacts must cite module IDs —
+`coherence_check.sh` / `make coherence` fails the build on drift. A "2x faster"
+in slides where the chapter measured 50ms→25ms is not a style issue; it's a bug.
+
+### 14. Preferences are parameters, not vibes
+Days, daily minutes, formats, level, and evidence inventory are collected in
+Phase 1 so they can *derive* the BUILD SPEC in Phase 2 — module count, depth mix,
+chapter word caps, lab count, drill intensity, which layers are built at all.
+≤2 days means drill-first with skim-only chapters; >14 days means Master depth
+with recorded artifacts; a format not requested means its skill never runs.
+The spec is written into the master plan and every sub-skill reads it — this is
+how the same system produces a right-sized build for a 2-day cram and a
+6-week curriculum instead of always generating the same default shape.
+
 ## The pre-flight checklist (PITFALLS.md has the full version)
 
 1. Hand-edited generated artifact anywhere? → make it a build target
@@ -85,3 +108,5 @@ claims against primary sources, automate execution — never critical thinking.
 3. Any claim not demonstrated by a runnable artifact? → demo it or cut it
 4. Any job >5 min unchunked? → split it
 5. Sample gate before any mass generation? → one sample, sign-off, then batch
+6. Any number/term in a downstream layer not in CANON? → fix or append to CANON
+7. BUILD SPEC derived and written into the master plan? → sub-skills read it, layers OFF stay off
