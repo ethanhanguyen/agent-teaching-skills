@@ -31,15 +31,56 @@ header. Layer OFF means no narrated lessons, no recall quiz, no drill loop.
 
 ## Speech-native scripting (the content rule)
 
-Do NOT TTS your markdown. Write a script per module (~700 words) that is *heard*:
-- Cold open with the real scenario/question ("Question eight: traffic goes ten-x…")
-- One idea per sentence; signposting ("here's the part everyone gets wrong…")
-- No tables, no bullets, no symbols; key terms repeated deliberately
-- Ends with the trap question + its one-sentence answer
+Do NOT TTS your markdown. Write a script per module (~700 words) that is *heard*.
+The episode skeleton is stolen from the craft that keeps the biggest podcasts
+sticky (Rogan's authenticity, The Daily's two voices, Serial's open loops, Ira
+Glass's anecdote→reflection, the peak-end rule):
+
+1. **Cold open with stakes** — the real scenario/question verbatim + what failure
+   costs. Never open with a definition. ("Question eight: traffic goes ten-x.
+   Miss this and everything behind it stalls…")
+2. **Open loop** — plant the module's core question and explicitly promise the
+   payoff ("hold this question — by the end you'll know why X fails"). An
+   unanswered question is what pulls a listener through the slow middle
+   (Zeigarnik effect); answering too early is why lectures lose the ear.
+3. **2–3 blocks of anecdote → mechanism → reflection.** Each block opens from
+   the CANON story bank — war stories told first-person, not "an example:" —
+   teaches one mechanism, and **ends with a moment of reflection**: one sentence
+   tying the mechanism back to the performance moment. One idea per sentence;
+   signposting ("here's the part everyone gets wrong…"). No tables, no bullets,
+   no symbols; key terms repeated deliberately.
+4. **Payoff** — answer the open loop explicitly, with the canon number.
+5. **Peak-end close** — the keystone sentence verbatim + the trap question + its
+   one-sentence answer + a one-line tease of the next module's real question
+   (the Serial cliffhanger — it matches the chapter's spiral bridge). Listeners
+   remember the emotional peak and the ending; design the ending, never fade out.
+
 - **Normalization layer before TTS** (symbol → spoken-word map): `→`→"leads to",
   `10x`→"ten times", `hit@k`→"hit at K", `$4.5k`→"four and a half thousand dollars",
   `p95`→"p ninety five", `SIGKILL`→"sig kill". This is the difference between
   a podcast and a robot reading fragments.
+
+## The podcast contract (what keeps people tuning in)
+
+| Podcast trick (where it's proven) | Rule here |
+|---|---|
+| Parasocial intimacy — direct address, self-disclosure, one familiar voice (every top-10 show; parasocial strength tracks hours listened) | Speak to "you"; first-person stories; **one consistent voice across the whole series** |
+| Two voices beat one (The Daily — top-3 podcast in 2026) | **Two-voice dialogue is the DEFAULT** for narrated lessons: the naive host voices the learner's actual confusion, the expert answers. The `make_dialogue` machinery already exists |
+| Habit loop — same day, same segments, tied to the commute (Huberman, Crime Junkie; irregular schedules are a leading churn cause) | **Consistency contract**: same opening formula, same segment order, same sign-off across every module. The commute becomes a ritual, not a random file |
+| Attention resets every ~5–7 min (attention-arc research) | Every 4–6 min: a bigger gap + keystone re-anchor ("here's the one sentence so far: …") |
+| Length discipline (Ira Glass: if it's boring, it's gone) | End when the point is made. Kill any block you'd skip while listening — boring is a bug, not a style |
+
+Also emit a **chapters/timestamps file** per mp3 (segment names + offsets) —
+scrubbing matters once files pass a few minutes.
+
+## Episode QA (listen-level, before the sample gate ships)
+
+- **Open-loop check:** the question planted in the first 30 s is answered before
+  the close — check the script, then the audio
+- **Peak-end check:** the last 30 s contains the keystone sentence verbatim; an
+  ending that trails off gets rewritten
+- **Boredom kill rule:** any block you'd skip while listening gets cut
+- **Reset check:** no stretch >6 min without a keystone re-anchor or segment break
 
 ## The recall quiz (retrieval practice, audible)
 
@@ -93,7 +134,8 @@ Mass-generating with an unapproved voice wastes a full regeneration cycle.
 - `sys.path.insert` needs `str(Path)` — `PosixPath` objects silently break imports
 - **Chunk long synthesis**: one module per background job (jobs >5–10 min get killed
   mid-write); verify outputs after each (size + `ffprobe` duration + decode check)
-- Two-voice dialogue: alternate voices per line with gaps → instant mock-interview audio
+- Two-voice dialogue (the DEFAULT lesson format — see the podcast contract):
+  alternate voices per line with gaps; naive host = learner's inner voice
 - Keep scripts as source of truth (`scripts/*.md`); MP3s are build artifacts
 
 ## The drill loop (STT → objective scoring → critique)
@@ -123,3 +165,7 @@ high-value exercise in the system; zero new infrastructure.
 | Long TTS jobs in one process | One module per job; verify after each; string-only args |
 | No integrity check | `ffprobe` duration + `ffmpeg -f null` decode check per file |
 | Recall quiz with no recall gap (TTS "ate" the pause) | Insert zero-silence during gap assembly; fixed, even gaps |
+| Answers the core question in the first minute, then loses the ear | Open loop: plant the question, promise the payoff, pay off at the end |
+| Every module's intro/outro sounds different | Consistency contract: same formula, segment order, sign-off — ritual beats novelty |
+| Ends with a whimper ("…so yeah, that's it") | Peak-end: last 30 s = keystone verbatim + next-module tease |
+| Definitions first, stakes never | Cold open leads with the failure's cost; definitions come after the listener cares |
