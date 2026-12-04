@@ -23,7 +23,7 @@ failure modes (a regression gate that punished improvements, an attention demo
 that didn't demonstrate its own claim, blank-diagram PDF exports, half-written
 MP3s from killed jobs) are catalogued in the skills' pitfall lists.
 
-## The 7 skills
+## The 8 skills
 
 | Skill | Use it for |
 |---|---|
@@ -34,6 +34,7 @@ MP3s from killed jobs) are catalogued in the skills' pitfall lists.
 | **[building-training-slides](skills/building-training-slides/)** | Slidev drill decks (question → commit → reveal), reliable PDF export |
 | **[producing-training-audio](skills/producing-training-audio/)** | speech-native narrated lessons, an audible recall quiz (weakest-first daily mix), and a record→transcribe→score drill loop |
 | **[running-training-drills](skills/running-training-drills/)** | reconstruction drills, daily retention ritual, hostile cascades, learner-authored cards, night-before one-pager, mock-examiner prompts |
+| **[packaging-training-package](skills/packaging-training-package/)** | publishing: assemble + validate the Course Package (`manifest.json`, content-addressed assets, Opus audio, drill bank) for the learning platform |
 
 ## Install
 
@@ -44,7 +45,7 @@ mkdir -p ~/.claude/skills
 cp -R agent-teaching-skills/skills/creating-training-materials ~/.claude/skills/
 ```
 
-**All 7 + Codex playbook** (auto-detects Claude Code / OpenCode skill dirs):
+**All 8 + Codex playbook** (auto-detects Claude Code / OpenCode skill dirs):
 ```bash
 git clone https://github.com/ethanhanguyen/agent-teaching-skills.git
 cd agent-teaching-skills && ./scripts/install.sh
@@ -60,6 +61,20 @@ cd agent-teaching-skills && ./scripts/install.sh
 
 Then, in an agent session: *"create training materials for \<topic\>"* — the
 orchestrator skill runs the phases: **Diagnose → Design → Build → Verify → Drill.**
+
+## Publishing to the platform
+
+Finished projects ship as a **Course Package** — one canonical artifact the
+learning platform ingests: `manifest.json` (CANON, concept graph, drill bank,
+asset index with sha256), Opus audio + transcripts, drills as JSON, QA
+receipts. Spec: **[docs/COURSE_PACKAGE_SPEC.md](docs/COURSE_PACKAGE_SPEC.md)**.
+Run `make package` in a scaffolded project (or the
+**packaging-training-package** skill) to assemble + validate it.
+
+The platform itself lives in a separate repo:
+[agent-teaching-platform](https://github.com/ethanhanguyen/agent-teaching-platform)
+(creator Studio, learner PWA, publish pipeline). This repo stays
+skills-only — the package spec above is the only coupling between the two.
 
 ## Requirements
 

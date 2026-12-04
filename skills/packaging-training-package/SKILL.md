@@ -1,0 +1,113 @@
+---
+name: packaging-training-package
+description: Use when publishing finished training material to the learning platform — assembling the Course Package (manifest, content-addressed assets, Opus audio, drill bank) from a completed training project, or when asked to "publish", "package", or "export for the platform". Runs after all layers are built and verified.
+---
+
+# Packaging Training Package
+
+## Overview
+
+Turns a completed training project (the scaffold.sh layout) into a **Course
+Package** — the single artifact the platform ingests. Core principle:
+**semantic fields are agent-authored, mechanical fields are script-computed.**
+You never hand-compute a hash; the script never invents a concept graph.
+
+Spec: [docs/COURSE_PACKAGE_SPEC.md](../../docs/COURSE_PACKAGE_SPEC.md) — read
+it before your first packaging run. The validator is the contract's enforcer;
+a package that fails validation does not publish.
+
+## Source contract
+
+You package a **finished, verified project** — never a half-built one. Prereqs:
+all layers ON in the BUILD SPEC exist, `make coherence` passes, QA receipts
+exist (`verify/`-class outputs). Packaging is a derivative step: everything in
+the package is derived from the project's sources; you re-author nothing except
+the semantic manifest fields, and those only *re-express* MASTER_PLAN/CANON —
+never invent. New fact mid-packaging ⇒ append to CANON first, rebuild affected
+layers, then package.
+
+## The two-step split
+
+**Step 1 — you author `package/manifest.src.json`** (semantic, judgment):
+
+```json
+{
+  "course": { "id": "attention-transformers", "title": "…",
+              "outcome_promise": "answer 15 questions in ≤90 s each…",
+              "language": "en" },
+  "creator": { "name": "…", "handle": "…", "contact": "…" },
+  "license": "CC-BY-SA-4.0",
+  "concepts": [ { "id": "c01.1", "title": "…", "module": "M01", "depth": "master" } ],
+  "modules": [ { "id": "M01", "title": "…", "scope": "…", "depth": "framework",
+                 "concepts": ["c01.1"] } ],
+  "labs": [ { "module": "M02", "notebook": "assets/labs/M02.ipynb",
+              "tier": "client|sandbox", "deps": ["numpy"] } ]
+}
+```
+
+- `concepts[]` — the mastery graph. Derive from MASTER (master/framework/skim
+  prioritization) + each module's scope; one concept per atomic, testable idea.
+  Ids are **stable across versions** — the platform's mastery ledger keys on
+  them, so renaming a concept id orphans learner history. `c<module#>.<n>`.
+- `outcome_promise` — verbatim from the MASTER_PLAN's measurable mastery
+  definition; it is the course page's contract.
+- `labs[].tier` — `client` only when deps ⊆ {numpy, matplotlib, stdlib};
+  otherwise `sandbox` (validator enforces the allowlist).
+- `diagnosis`/`build_spec` — copy from MASTER_PLAN; they drive the platform's
+  scenario re-planning.
+
+**Step 2 — the exporter computes the rest** (mechanical):
+
+```bash
+python3 scripts/export_package.py <project-dir>   # from the skills repo
+```
+
+It parses MASTER_PLAN CANON as a fallback skeleton (if `manifest.src.json` is
+missing it generates one and stops — fill it), collects layer outputs by
+convention, transcodes audio → Opus 32 kbps mono (needs `ffmpeg`; skips with a
+warning otherwise), hashes every file (sha256), merges your semantic fields
+over the skeleton, writes `package/manifest.json`, bundles
+`<course_id>_v<version>.tpkg.tar.gz`, and prints a per-role size report.
+
+Then validate:
+
+```bash
+python3 scripts/validate_package.py <project-dir>/package
+```
+
+Fix every **error**; review every **warning** (missing transcript, missing QA
+receipts, unbadged publish). Iterate until clean.
+
+## Drill bank (usually your only real authoring work)
+
+The platform's drill engine consumes `drill_bank.json`, not your md deck. If
+the drill layer didn't already emit it (see running-training-drills → package
+export), derive it **from the deck cards** — question verbatim, strong answer
+split into thesis/number/caveat/mechanism, the trap + its answer, anchor figure
+path, time budget, and the rubric array. One item per card; the card's module
+ID and a concept id from your `concepts[]` are required fields. Recognition-style
+items are banned here exactly as they are in the deck.
+
+## What gets packaged vs. what stays home
+
+| Packaged (derived, learner-facing) | Stays home (source/intermediate) |
+|---|---|
+| chapters + syllabus md, quickref md | TTS models, `.env`, venvs |
+| audio as Opus + transcript + chapters json | raw MP3/WAV, per-sentence intermediates |
+| figures SVG + data, deck PDFs | `slides/public/figs`, node_modules |
+| built `.ipynb` + src + flattened deps | `__pycache__`, checkpoints |
+| drill_bank.json, verify receipts | drill CSV logs, scratch |
+
+The exporter enforces this split; don't fight it by hand-adding files.
+
+## Common mistakes
+
+| Mistake | Fix |
+|---|---|
+| Packaging before `make coherence` passes | Fix the build first; the package inherits your drift |
+| Hand-editing `manifest.json` (the output) | Edit `manifest.src.json` and re-run the exporter |
+| Renaming concept ids on v2 | Ids are stable — the mastery ledger depends on it |
+| Shipping MP3 because ffmpeg is missing | Install ffmpeg (brew install ffmpeg); Opus halves transfer cost |
+| Inventing a concept graph from memory | Derive from the prioritization table + module scopes |
+| Publishing without QA receipts | Package stays unbadged; usually not what you want |
+| Deck content differing from drill_bank.json | The bank is derived from the deck, one item per card, verbatim questions |

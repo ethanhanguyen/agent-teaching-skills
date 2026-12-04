@@ -82,6 +82,16 @@ caveat present, ends-on-mechanism, filler quotes, one follow-up question.
    facts the learner believed become **trap cards**; genuinely new facts go into
    CANON (append-only) like any other.
 
+## Package export (optional — only when publishing to the learning platform)
+
+The platform consumes `drill_bank.json`, not the md deck. When packaging, emit
+`drills/drill_bank.json` derived from the deck: one item per card — question
+verbatim, strong answer split into `thesis / number / caveat / mechanism`, the
+trap + answer, anchor figure path, `time_budget_s`, and the fixed rubric array
+(see `docs/COURSE_PACKAGE_SPEC.md` §4 in the skills repo). Cards keep their
+module ID; each item also needs a concept id from the package manifest.
+Recognition-style items stay banned here too.
+
 ## Common mistakes
 
 | Mistake | Fix |

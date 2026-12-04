@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""validate_package.py — check a Course Package against docs/COURSE_PACKAGE_SPEC.md.
+
+Usage:
+  python3 scripts/validate_package.py <package-dir | .tpkg.tar.gz>
+
+Exit 0 = valid, 1 = invalid (errors), 2 = usage/IO error.
+Errors block publishing; warnings publish unbadged or degraded.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+SPEC_VERSIONS = {"1.0"}
+ROLES = {"text.masterplan", "text.syllabus", "text.chapter", "text.quickref",
+         "pdf", "figure", "figure.data", "slides", "audio.lesson", "audio.quiz",
+         "transcript", "audio.meta", "lab", "lab.src", "drills.bank", "verify", "misc"}
+DRILL_TYPES = {"free_recall", "mechanism_why", "scenario", "contrast", "trap",
+               "number_meaning"}
+BANNED_DRILL_HINTS = re.compile(r"^\s*(yes/no|true/false|multiple choice)\b", re.I)
+CLIENT_ALLOWLIST = {"numpy", "matplotlib"}
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}$")
+
+errors: list[str] = []
+warns: list[str] = []
+
+
+def err(msg: str) -> None:
+    errors.append(msg)
+
+
+def warn(msg: str) -> None:
+    warns.append(msg)
+
+
+def sha256_file(p: Path) -> str:
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load(pkg_root: Path) -> tuple[Path, dict]:
+    if pkg_root.is_file() and pkg_root.suffixes[-2:] == [".tpkg", ".tar"] or \
+       (pkg_root.is_file() and pkg_root.name.endswith(".tpkg.tar.gz")):
+        tmp = Path(tempfile.mkdtemp(prefix="tpkg_"))
+        with tarfile.open(pkg_root) as tf:
+            tf.extractall(tmp, filter="data")
+        pkg_root = tmp / "package"
+    manifest_path = pkg_root / "manifest.json"
+    if not manifest_path.exists():
+        err(f"missing {manifest_path}")
+        return pkg_root, {}
+    return pkg_root, json.loads(manifest_path.read_text(encoding="utf-8"))
+
+
+def validate(pkg_root: Path, m: dict) -> None:
+    if m.get("spec_version") not in SPEC_VERSIONS:
+        err(f"unsupported spec_version: {m.get('spec_version')!r}")
+        return
+
+    # --- course identity
+    course = m.get("course") or {}
+    cid = course.get("id") or ""
+    if not SLUG_RE.match(cid):
+        err(f"course.id not a slug: {cid!r}")
+    if not course.get("title"):
+        err("course.title missing")
+    if not (course.get("outcome_promise") or "").strip():
+        err("course.outcome_promise missing — it is the course page's contract")
+    if not (course.get("keystone") or (m.get("canon") or {}).get("keystone") or "").strip():
+        warn("keystone sentence missing")
+    if not isinstance(course.get("version"), int) or course.get("version", 0) < 1:
+        err("course.version must be a positive integer")
+    if not (m.get("license") or "").strip():
+        err("license missing")
+    creator = m.get("creator") or {}
+    if not creator.get("name"):
+        warn("creator.name missing")
+    if not (creator.get("contact") or creator.get("handle")):
+        warn("creator.handle/contact missing — course page will lack attribution")
+
+    # --- asset index integrity
+    assets = m.get("assets") or []
+    if not assets:
+        err("asset index empty")
+        return
+    indexed: dict[str, dict] = {}
+    for a in assets:
+        rel = a.get("path", "")
+        p = pkg_root / rel
+        if rel in indexed:
+            err(f"duplicate asset entry: {rel}")
+            continue
+        indexed[rel] = a
+        if not p.is_file():
+            err(f"asset missing on disk: {rel}")
+            continue
+        actual = sha256_file(p)
+        if a.get("sha256") != actual:
+            err(f"hash mismatch: {rel}")
+        if a.get("bytes") != p.stat().st_size:
+            err(f"size mismatch: {rel}")
+        if a.get("role") not in ROLES:
+            err(f"unknown role {a.get('role')!r} for {rel}")
+
+    for sub in ("assets", "verify"):
+        base = pkg_root / sub
+        if not base.exists():
+            continue
+        for p in base.rglob("*"):
+            if p.is_file():
+                rel = p.relative_to(pkg_root).as_posix()
+                if rel not in indexed:
+                    err(f"unindexed file in package: {rel}")
+
+    # --- modules & concepts
+    modules = m.get("modules") or []
+    concepts = m.get("concepts") or []
+    mod_ids = [x.get("id") for x in modules]
+    if len(modules) < 1:
+        err("no modules")
+    if len(set(mod_ids)) != len(mod_ids):
+        err("duplicate module ids")
+    con_ids = [c.get("id") for c in concepts]
+    if len(set(con_ids)) != len(con_ids):
+        err("duplicate concept ids")
+    if not concepts:
+        warn("no concepts[] — mastery ledger will have nothing to key on")
+    for x in modules:
+        if not x.get("id") or not x.get("title"):
+            err(f"module missing id/title: {x}")
+        refs = x.get("concepts") or []
+        if not refs and not concepts:
+            pass  # concepts absent entirely already warned
+        elif not refs:
+            warn(f"module {x.get('id')} has no concepts")
+        for c in refs:
+            if c not in con_ids:
+                err(f"module {x.get('id')} references unknown concept {c!r}")
+    for c in concepts:
+        if c.get("module") not in mod_ids:
+            err(f"concept {c.get('id')} references unknown module {c.get('module')!r}")
+        if c.get("depth") not in ("master", "framework", "skim", None):
+            err(f"concept {c.get('id')} bad depth {c.get('depth')!r}")
+
+    # --- syllabus / drills / canon
+    syl = m.get("syllabus") or {}
+    if not syl.get("path"):
+        warn("syllabus not indexed")
+    elif syl["path"] not in indexed:
+        err(f"syllabus path not in asset index: {syl['path']}")
+    canon = m.get("canon") or {}
+    fact_ids = {f.get("id") for f in canon.get("facts") or []}
+    if not (canon.get("glossary") or []):
+        warn("canon.glossary empty — coach grounding will be weaker")
+    for f in canon.get("facts") or []:
+        if not f.get("id") or not f.get("value"):
+            err(f"canon fact incomplete: {f}")
+
+    # --- drill bank
+    drills = m.get("drills") or {}
+    if not drills.get("path"):
+        warn("no drill bank — package publishes without its strongest hook")
+    elif drills["path"] not in indexed:
+        err(f"drill bank path not in asset index: {drills['path']}")
+    else:
+        try:
+            bank = json.loads((pkg_root / drills["path"]).read_text(encoding="utf-8"))
+            items = bank.get("items") or []
+            if not items:
+                warn("drill bank has zero items")
+            n = 0
+            for it in items:
+                n += 1
+                tag = f"drill {it.get('id', n)}"
+                if it.get("module") not in mod_ids:
+                    err(f"{tag}: unknown module {it.get('module')!r}")
+                if it.get("concept") and concepts and it.get("concept") not in con_ids:
+                    err(f"{tag}: unknown concept {it.get('concept')!r}")
+                if it.get("type") not in DRILL_TYPES:
+                    err(f"{tag}: bad type {it.get('type')!r}")
+                if not (it.get("question") or "").strip():
+                    err(f"{tag}: empty question")
+                ans = it.get("answer") or {}
+                if not (ans.get("thesis") or "").strip():
+                    err(f"{tag}: empty answer thesis")
+                if not isinstance(it.get("time_budget_s"), (int, float)) or it.get("time_budget_s", 0) <= 0:
+                    err(f"{tag}: time_budget_s must be > 0")
+                if BANNED_DRILL_HINTS.match(it.get("question") or ""):
+                    err(f"{tag}: recognition-style question banned")
+            if n != (drills.get("count") if drills.get("count") is not None else n):
+                err(f"drills.count mismatch: manifest says {drills.get('count')}, bank has {n}")
+        except json.JSONDecodeError as e:
+            err(f"drill bank not valid JSON: {e}")
+
+    # --- labs
+    for lab in m.get("labs") or []:
+        tier = lab.get("tier")
+        if tier not in ("client", "sandbox"):
+            err(f"lab {lab.get('notebook')}: bad tier {tier!r}")
+        deps = lab.get("deps") or []
+        if tier == "client":
+            offenders = [d for d in deps if d not in CLIENT_ALLOWLIST]
+            if offenders:
+                err(f"lab {lab.get('notebook')}: client tier with deps outside allowlist: {offenders}")
+        req = pkg_root / "assets/labs/requirements.txt"
+        if lab and not req.exists():
+            warn("labs present but assets/labs/requirements.txt missing")
+
+    # --- audio
+    transcripts = {Path(a["path"]).name.split(".")[0] for a in assets
+                   if a.get("role") == "transcript"}
+    audio_stems = {Path(a["path"]).name.rsplit(".", 1)[0] for a in assets
+                   if a.get("role") in ("audio.lesson", "audio.quiz")}
+    for stem in sorted(audio_stems - transcripts):
+        warn(f"audio '{stem}' has no transcript — searchable/accessible audio needs one")
+
+    # --- verify receipts
+    ver = m.get("verify") or {}
+    if not (ver.get("coherence") or {}).get("path") and \
+       not any(a.get("role") == "verify" and "coherence" in a.get("path", "") for a in assets):
+        warn("no coherence receipt — publish will be unbadged")
+    if not any(a.get("role") == "verify" for a in assets):
+        warn("no verify receipts in package")
+
+    # --- package_id sanity
+    if not (m.get("package_id") or "").startswith("sha256:"):
+        err("package_id must be 'sha256:<hex>'")
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    target = Path(sys.argv[1])
+    if not target.exists():
+        print(f"error: not found: {target}", file=sys.stderr)
+        return 2
+    try:
+        pkg_root, m = load(target)
+    except (json.JSONDecodeError, tarfile.TarError, KeyError) as e:
+        print(f"INVALID: unreadable package: {e}")
+        return 1
+    if m:
+        validate(pkg_root, m)
+    if errors:
+        print(f"INVALID — {len(errors)} error(s), {len(warns)} warning(s)")
+        for e in errors:
+            print(f"  error: {e}")
+        for w in warns:
+            print(f"  warn:  {w}")
+        return 1
+    print(f"VALID — {len(assets_count(m))} assets, {len(warns)} warning(s)")
+    for w in warns:
+        print(f"  warn: {w}")
+    return 0
+
+
+def assets_count(m: dict) -> list:
+    return m.get("assets") or []
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -71,7 +71,11 @@ Glass's anecdote→reflection, the peak-end rule):
 | Length discipline (Ira Glass: if it's boring, it's gone) | End when the point is made. Kill any block you'd skip while listening — boring is a bug, not a style |
 
 Also emit a **chapters/timestamps file** per mp3 (segment names + offsets) —
-scrubbing matters once files pass a few minutes.
+scrubbing matters once files pass a few minutes. Fixed paths (the Course
+Package exporter picks these up verbatim): `audio/<name>.transcript.json`
+(sentence-level `{segments:[{start_s,end_s,text}]}`) and
+`audio/<name>.chapters.json` (`{segments:[{offset_s,title}]}`), next to the
+audio file, same stem.
 
 ## Episode QA (listen-level, before the sample gate ships)
 

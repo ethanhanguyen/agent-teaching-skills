@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""export_package.py — assemble a Course Package (docs/COURSE_PACKAGE_SPEC.md)
+from a completed training project.
+
+Usage:
+  python3 scripts/export_package.py <project-dir> [--no-bundle] [--keep-mp3]
+
+Split of responsibilities:
+  - YOU (or the packaging-training-package skill) author package/manifest.src.json
+    — the semantic fields (course, concepts, modules, labs tiers, license).
+  - THIS SCRIPT computes everything mechanical: asset collection, Opus
+    transcode, sha256 asset index, package_id, bundle, size report.
+
+If manifest.src.json is missing, a skeleton is generated from 00_MASTER_PLAN.md
+CANON parsing and the script exits non-zero — fill it, then re-run.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+SPEC_VERSION = "1.0"
+OPUS_BITRATE = "32k"
+AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".flac"}
+
+ROLE_RULES = [  # (path-prefix under assets/, role)
+    ("assets/text/00_MASTER_PLAN.md", "text.masterplan"),
+    ("assets/text/01_SYLLABUS.md", "text.syllabus"),
+    ("assets/text/chapters/", "text.chapter"),
+    ("assets/text/quickref/", "text.quickref"),
+    ("assets/pdf/", "pdf"),
+    ("assets/figures/data/", "figure.data"),
+    ("assets/figures/", "figure"),
+    ("assets/slides/", "slides"),
+    ("assets/audio/", "audio.lesson"),   # refined below (quiz/transcript/meta)
+    ("assets/labs/src/", "lab.src"),
+    ("assets/labs/", "lab"),
+    ("assets/drills/", "drills.bank"),
+]
+
+
+def warn(msg: str) -> None:
+    print(f"  warn: {msg}")
+
+
+def sha256_file(p: Path) -> str:
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+# ---------------------------------------------------------------- MASTER_PLAN
+def parse_master_plan(path: Path) -> dict:
+    """Defensive parse of 00_MASTER_PLAN.md — CANON + diagnosis + build spec.
+    Anything missing comes back empty; the manifest.src.json is authoritative."""
+    out: dict = {"goal": None, "keystone": None, "glossary": [], "facts": [],
+                 "stories": [], "modules": [], "diagnosis": {}, "build_spec": {}}
+    if not path.exists():
+        return out
+    lines = path.read_text(encoding="utf-8").splitlines()
+    section = None
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith("**Goal:**"):
+            out["goal"] = line[len("**Goal:**"):].strip().strip("*").strip() or None
+        if line.startswith("**Keystone:**"):
+            out["keystone"] = line[len("**Keystone:**"):].strip() or None
+        m = re.match(r"\*\*(Keystone|Glossary|Numbers|Story bank|Modules)\b", line)
+        if m:
+            section = {"Keystone": "keystone", "Glossary": "glossary",
+                       "Numbers": "facts", "Story bank": "stories",
+                       "Modules": "modules"}[m.group(1)]
+            continue
+        if line.startswith("**Learner diagnosis"):
+            section = "diagnosis"
+            continue
+        if line.startswith("**BUILD SPEC"):
+            section = "build_spec"
+            continue
+        if line.startswith("#") or (line.startswith("**") and line.endswith("**")):
+            if not line.startswith("**Learner"):
+                section = None if not line.startswith("**") else section
+            continue
+        if section == "diagnosis" and line.startswith("- "):
+            body = line[2:]
+            key, _, val = body.partition(":")
+            out["diagnosis"][key.strip()] = val.strip()
+        elif section == "build_spec" and line.startswith("|") and not line.startswith("| Field"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if len(cells) >= 2 and cells[0] and cells[0] != "---":
+                out["build_spec"][cells[0]] = cells[1]
+        elif section == "glossary" and line.startswith("- "):
+            body = line[2:]
+            term, _, rest = body.partition(":")
+            banned = []
+            mb = re.search(r"\(banned:\s*([^)]+)\)", rest)
+            if mb:
+                banned = [b.strip() for b in mb.group(1).split(",") if b.strip()]
+                rest = rest[:mb.start()].strip()
+            if term.strip():
+                out["glossary"].append({"term": term.strip(),
+                                        "definition": rest.strip(" ;"),
+                                        "banned": banned})
+        elif section == "facts" and line.startswith("- "):
+            m = re.match(r"([Ff]\d+):\s*(.+)", line[2:])
+            if m:
+                fid, rest = m.group(1).upper(), m.group(2)
+                value, _, src = rest.partition("—")
+                value, _, src2 = value.partition("-- source")
+                src = src.strip() if src.strip() else (src2.strip() if src2 else None)
+                ms = re.search(r"source:\s*(.+)$", rest)
+                out["facts"].append({"id": fid, "value": value.strip(),
+                                     "measures": None,
+                                     "source": (ms.group(1).strip() if ms else src)})
+        elif section == "stories" and line.startswith("- "):
+            m = re.match(r"([Ss]\d+):\s*(.+)", line[2:])
+            if m:
+                sid, rest = m.group(1).upper(), m.group(2)
+                parts = [p.strip() for p in rest.split("→")]
+                out["stories"].append({"id": sid, "project": parts[0] if parts else rest,
+                                       "numbers": parts[1] if len(parts) > 1 else None,
+                                       "module": parts[2] if len(parts) > 2 else None})
+        elif section == "modules" and line.startswith("- "):
+            m = re.match(r"([Mm]\d+):\s*(.+)", line[2:])
+            if m:
+                out["modules"].append({"id": m.group(1).upper(), "scope": m.group(2).strip()})
+    return out
+
+
+# ---------------------------------------------------------------- collection
+def collect(project: Path) -> dict[str, list[Path]]:
+    """Project-relative file groups by layer convention."""
+    g: dict[str, list[Path]] = {"masterplan": [], "syllabus": [], "chapters": [],
+                                "quickref": [], "pdf": [], "figures": [], "figdata": [],
+                                "slides": [], "audio": [], "transcripts": [],
+                                "chaptermeta": [], "labs": [], "labsrc": [],
+                                "drills": [], "verify": []}
+    if (project / "00_MASTER_PLAN.md").exists():
+        g["masterplan"].append(project / "00_MASTER_PLAN.md")
+    if (project / "01_SYLLABUS.md").exists():
+        g["syllabus"].append(project / "01_SYLLABUS.md")
+    if (project / "chapters").exists():
+        g["chapters"] = sorted((project / "chapters").glob("*.md"))
+    g["quickref"] = [p for p in sorted(project.glob("0[2-9]*.md")) if p.is_file()]
+    if (project / "pdf").exists():
+        g["pdf"] = sorted((project / "pdf").glob("*.pdf"))
+    if (project / "figures").exists():
+        svgs = sorted((project / "figures").glob("*.svg"))
+        g["figures"] = svgs or sorted((project / "figures").glob("*.png"))
+        if svgs:
+            g["figures"] += sorted((project / "figures").glob("*.png"))  # png fallback rides along
+        if (project / "figures" / "data").exists():
+            g["figdata"] = sorted((project / "figures" / "data").iterdir())
+    if (project / "slides" / "pdf").exists():
+        g["slides"] = sorted((project / "slides" / "pdf").glob("*.pdf"))
+    if (project / "audio").exists():
+        for d in ("mp3", "."):
+            g["audio"] += sorted((project / "audio" / d).glob("*.mp3")) if d == "mp3" else []
+        for p in sorted((project / "audio").rglob("*")):
+            if p.suffix == ".json":
+                stem = p.name
+                if ".transcript." in stem:
+                    g["transcripts"].append(p)
+                elif ".chapters." in stem or stem.endswith(".timestamps.json"):
+                    g["chaptermeta"].append(p)
+    if (project / "notebooks").exists():
+        g["labs"] = sorted((project / "notebooks").glob("*.ipynb"))
+        if (project / "notebooks" / "src").exists():
+            g["labsrc"] = sorted((project / "notebooks" / "src").glob("*.py"))
+    if (project / "drills").exists():
+        g["drills"] = sorted((project / "drills").glob("drill_bank.json"))
+    for cand in ("verify/coherence.json", "coherence.json", "scripts/coherence.json"):
+        if (project / cand).exists():
+            g["verify"].append(project / cand)
+    for cand in ("verify/lab_qa.json", "lab_qa.json"):
+        if (project / cand).exists():
+            g["verify"].append(project / cand)
+    return g
+
+
+def copy_into(pkg: Path, groups: dict[str, list[Path]], project: Path) -> None:
+    dest_map = [("masterplan", "assets/text"), ("syllabus", "assets/text"),
+                ("chapters", "assets/text/chapters"), ("quickref", "assets/text/quickref"),
+                ("pdf", "assets/pdf"), ("figures", "assets/figures"),
+                ("figdata", "assets/figures/data"), ("slides", "assets/slides"),
+                ("labs", "assets/labs"), ("labsrc", "assets/labs/src"),
+                ("drills", "assets/drills"), ("verify", "verify")]
+    for key, dst in dest_map:
+        for p in groups.get(key, []):
+            target = pkg / dst / p.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, target)
+    _ = project
+
+
+def transcode_audio(pkg: Path, groups: dict[str, list[Path]], project: Path,
+                    keep_mp3: bool) -> list[str]:
+    """Copy/transcode audio into assets/audio. Returns notes for manifest.tool."""
+    notes = []
+    out_dir = pkg / "assets/audio"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    have_ffmpeg = shutil.which("ffmpeg") is not None
+    for p in groups["audio"]:
+        stem = p.stem
+        if p.suffix == ".opus":
+            shutil.copy2(p, out_dir / p.name)
+            continue
+        if not have_ffmpeg:
+            shutil.copy2(p, out_dir / p.name)
+            notes.append(f"transcode skipped (no ffmpeg): {p.name} packaged as-is")
+            continue
+        target = out_dir / f"{stem}.opus"
+        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(p),
+                            "-c:a", "libopus", "-b:a", OPUS_BITRATE, "-ac", "1",
+                            str(target)], capture_output=True, text=True)
+        if r.returncode != 0 or not target.exists():
+            warn(f"transcode failed for {p.name}; packaging original")
+            shutil.copy2(p, out_dir / p.name)
+            notes.append(f"transcode failed: {p.name}")
+        else:
+            notes.append(f"transcoded: {p.name} -> {target.name} @{OPUS_BITRATE} mono")
+    # transcripts + chapter metadata ride next to audio
+    for p in groups["transcripts"] + groups["chaptermeta"]:
+        shutil.copy2(p, out_dir / p.name)
+    _ = keep_mp3, project
+    return notes
+
+
+# ---------------------------------------------------------------- manifest
+def role_for(rel: str) -> str:
+    if rel.startswith("assets/audio/"):
+        name = Path(rel).name
+        if ".transcript." in name:
+            return "transcript"
+        if ".chapters." in name or ".timestamps." in name:
+            return "audio.meta"
+        if re.search(r"quiz|mix|recall", name, re.I):
+            return "audio.quiz"
+        return "audio.lesson"
+    for prefix, role in ROLE_RULES:
+        if rel.startswith(prefix):
+            return role
+    if rel.startswith("verify/"):
+        return "verify"
+    return "misc"
+
+
+def module_of(rel: str, modules: list[dict]) -> str | None:
+    m = re.match(r"[Mm](\d{2})", Path(rel).name)
+    if m:
+        mid = f"M{m.group(1)}"
+        if any(x["id"] == mid for x in modules):
+            return mid
+    return None
+
+
+def build_assets_index(pkg: Path, modules: list[dict]) -> list[dict]:
+    index = []
+    for p in sorted(pkg.rglob("*")):
+        if not p.is_file() or p.name == "manifest.json":
+            continue
+        rel = p.relative_to(pkg).as_posix()
+        index.append({"path": rel, "sha256": sha256_file(p), "bytes": p.stat().st_size,
+                      "role": role_for(rel), "module": module_of(rel, modules)})
+    return index
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("project", type=Path)
+    ap.add_argument("--no-bundle", action="store_true")
+    ap.add_argument("--keep-mp3", action="store_true", help="(reserved) copy mp3s alongside opus")
+    args = ap.parse_args()
+    project = args.project.resolve()
+    if not project.exists():
+        print(f"error: project dir not found: {project}", file=sys.stderr)
+        return 2
+
+    parsed = parse_master_plan(project / "00_MASTER_PLAN.md")
+    # manifest.src.json lives at the project ROOT (never inside package/ — that
+    # dir is regenerated wholesale on every export).
+    src_path = project / "manifest.src.json"
+    if src_path.exists():
+        src = json.loads(src_path.read_text(encoding="utf-8"))
+    else:
+        skeleton = {"course": {"id": None, "title": None,
+                               "outcome_promise": parsed.get("goal"),
+                               "keystone": parsed.get("keystone")},
+                    "creator": {"name": None, "handle": None, "contact": None},
+                    "license": None,
+                    "concepts": [], "modules": [], "labs": []}
+        src_path.write_text(json.dumps(skeleton, indent=2) + "\n", encoding="utf-8")
+        print("No manifest.src.json at project root — generated a skeleton from MASTER_PLAN.")
+        print("Fill it (see skills/packaging-training-package), then re-run.")
+        return 1
+
+    missing = [k for k in ("id", "title") if not (src.get("course") or {}).get(k)]
+    if missing or not src.get("license") or not (src.get("creator") or {}).get("name"):
+        print("error: manifest.src.json incomplete — fill course.id/title, license, creator.name",
+              file=sys.stderr)
+        return 1
+
+    pkg = project / "package"
+    if pkg.exists():
+        shutil.rmtree(pkg)
+    (pkg / "assets").mkdir(parents=True)
+    copy_into(pkg, collect(project), project)
+    notes = transcode_audio(pkg, collect(project), project, args.keep_mp3)
+
+    # labs need a flattened requirements.txt (tier-screening input)
+    pyproject = project / "pyproject.toml"
+    if (pkg / "assets/labs").exists() and any((pkg / "assets/labs").glob("*.ipynb")):
+        deps: list[str] = []
+        if pyproject.exists():
+            block = re.search(r"dependencies\s*=\s*\[([^\]]*)\]",
+                              pyproject.read_text(encoding="utf-8"), re.S)
+            if block:
+                deps = [re.split(r"[<>=;~!\s]", q)[0]
+                        for q in re.findall(r'"([^"]*)"', block.group(1)) if q.strip()]
+        if deps:
+            (pkg / "assets/labs/requirements.txt").write_text("\n".join(deps) + "\n",
+                                                              encoding="utf-8")
+
+    course = dict(src["course"])
+    course.setdefault("version", 1)
+    course.setdefault("language", "en")
+    course["previous_version"] = course.get("previous_version")
+    canon = {
+        "keystone": src["course"].get("keystone") or parsed.get("keystone"),
+        "glossary": parsed.get("glossary", []),
+        "facts": parsed.get("facts", []),
+        "stories": parsed.get("stories", []),
+    }
+    modules = src.get("modules") or [{"id": m["id"], "title": m["scope"], "scope": m["scope"],
+                                      "depth": None, "concepts": []} for m in parsed.get("modules", [])]
+    if not modules:
+        print("error: no modules — author modules[] in manifest.src.json", file=sys.stderr)
+        return 1
+
+    assets = build_assets_index(pkg, modules)
+    digest = hashlib.sha256(json.dumps(
+        {"course": course, "canon": canon, "modules": modules,
+         "concepts": src.get("concepts", []),
+         "asset_digest": sorted((a["path"], a["sha256"]) for a in assets)},
+        sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+    manifest = {
+        "spec_version": SPEC_VERSION,
+        "package_id": f"sha256:{digest}",
+        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "creator": src["creator"],
+        "license": src["license"],
+        "course": course,
+        "diagnosis": src.get("diagnosis") or parsed.get("diagnosis") or None,
+        "build_spec": src.get("build_spec") or parsed.get("build_spec") or None,
+        "canon": canon,
+        "modules": modules,
+        "concepts": src.get("concepts", []),
+        "syllabus": next(({"path": a["path"], "sha256": a["sha256"]}
+                          for a in assets if a["role"] == "text.syllabus"), None),
+        "drills": next(({"path": a["path"], "sha256": a["sha256"]}
+                        for a in assets if a["role"] == "drills.bank"), None),
+        "labs": src.get("labs", []),
+        "assets": assets,
+        "verify": src.get("verify") or {},
+        "tool": {"skills": "agent-teaching-skills", "exporter": SPEC_VERSION,
+                 "transcode": notes or ["none"]},
+    }
+    (pkg / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+                                       encoding="utf-8")
+
+    # size report
+    by_role: dict[str, int] = {}
+    for a in assets:
+        by_role[a["role"]] = by_role.get(a["role"], 0) + a["bytes"]
+    total = sum(by_role.values())
+    print(f"\nPackage: {pkg}")
+    for role, size in sorted(by_role.items(), key=lambda kv: -kv[1]):
+        print(f"  {role:<16} {size / 1e6:8.2f} MB")
+    print(f"  {'TOTAL':<16} {total / 1e6:8.2f} MB  ({len(assets)} files)")
+
+    if not args.no_bundle:
+        bundle = project / f"{course['id']}_v{course['version']}.tpkg.tar.gz"
+        with tarfile.open(bundle, "w:gz") as tf:
+            tf.add(pkg, arcname="package")
+        print(f"Bundle:  {bundle}  ({bundle.stat().st_size / 1e6:.2f} MB)")
+    print("\nNext: python3 scripts/validate_package.py", pkg)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

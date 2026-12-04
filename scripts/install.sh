@@ -10,7 +10,7 @@ UNLINK="${1:-}"
 
 SKILLS=(creating-training-materials writing-teaching-chapters building-training-labs
         creating-training-figures building-training-slides producing-training-audio
-        running-training-drills)
+        running-training-drills packaging-training-package)
 
 link_into() {  # $1 = target skills dir
   local dir="$1"

@@ -4,7 +4,7 @@
 PY ?= uv run --quiet python
 UV_PY := uv run --quiet
 
-.PHONY: notebooks figures audio slides-pdf pdf qa coherence clean help
+.PHONY: notebooks figures audio slides-pdf pdf qa coherence package clean help
 
 help:
 	@echo "make notebooks   - build .ipynb from notebooks/src/*.py"
@@ -14,6 +14,7 @@ help:
 	@echo "make pdf         - export chapters/syllabus/quickref/drills to pdf/ (needs Chrome)"
 	@echo "make qa          - compile all notebook cells + stub-run labs"
 	@echo "make coherence   - check layers against MASTER_PLAN CANON (drift gate)"
+	@echo "make package     - assemble + validate the Course Package (needs manifest.src.json)"
 	@echo "make clean       - remove generated artifacts"
 
 notebooks:
@@ -50,6 +51,13 @@ pdf:
 
 coherence:
 	./scripts/coherence_check.sh .
+
+# Skills repo root (set SKILLS_REPO if the repo lives elsewhere)
+SKILLS_REPO ?= $(HOME)/agent-teaching-skills
+
+package:
+	python3 $(SKILLS_REPO)/scripts/export_package.py .
+	python3 $(SKILLS_REPO)/scripts/validate_package.py package
 
 clean:
 	rm -rf slides/pdf audio/mp3 figures/*.png notebooks/*.ipynb pdf
