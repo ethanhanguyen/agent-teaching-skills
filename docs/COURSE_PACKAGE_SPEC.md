@@ -1,10 +1,9 @@
 # Course Package Spec — v1.0
 
-> The contract between the **skills repo** (which produces training projects)
-> and the **platform** (which publishes and serves them). One canonical format;
-> every publish is a package conforming to this spec. The platform's validator
-> enforces everything marked **MUST**; everything marked **SHOULD** produces a
-> warning, not a rejection.
+> A portable format for finished training material. **Any consumer** can ingest
+> a package conforming to this spec — a learning platform, a static viewer,
+> another agent, or an archive. Consumers enforce everything marked **MUST**;
+> everything marked **SHOULD** produces a warning, not a rejection.
 
 Design goals, in order:
 
@@ -15,8 +14,8 @@ Design goals, in order:
    creator's machine).
 3. **One source of truth per layer** — the package carries the *derived,
    learner-facing* forms; the creator's build project stays home.
-4. **Everything verifiable** — QA receipts travel with the package, so the
-   platform can re-check and badge a course without re-running the build.
+4. **Everything verifiable** — QA receipts travel with the package, so a
+   consumer can re-check and badge a course without re-running the build.
 
 ---
 
@@ -30,7 +29,7 @@ package/
   manifest.json                     # the contract (see §3)
   assets/
     text/
-      00_MASTER_PLAN.md             # internal — platform may keep private
+      00_MASTER_PLAN.md             # internal — consumers may keep private
       01_SYLLABUS.md                # the learner routing table
       chapters/<NN>_<slug>.md       # long-form chapters (L1)
       quickref/*.md                 # compressed one-pagers (L0)
@@ -77,7 +76,7 @@ Rules:
 - **Every publish is an immutable snapshot.** Never mutate a published
   package; publish a new version.
 - Assets are content-addressed by `sha256`. A delta republish contains only
-  new/changed blobs plus a new manifest — the platform dedupes by hash, so a
+  new/changed blobs plus a new manifest — consumers dedupe by hash, so a
   one-line fix transfers kilobytes, not the whole course.
 - `course.previous_version` (optional) documents the lineage.
 
@@ -109,7 +108,7 @@ Top level:
 
 | Field | Notes |
 |---|---|
-| `id` | slug, unique on the platform |
+| `id` | slug, unique per consumer registry |
 | `title` | human title |
 | `outcome_promise` | **MUST**. The measurable performance moment ("answer 15 questions in ≤90 s each, with one real number and one volunteered caveat"). This is the course page's contract — not a content description. |
 | `keystone` | MUST. The one-sentence mental model (verbatim from CANON). |
@@ -123,7 +122,7 @@ figures[]?, slides?, lab?, concepts[]}` — each `*` is an asset index reference
 absent (never an empty stub).
 
 `concepts[]`: `{id, title, module, depth}` — ids are stable across versions;
-the platform's mastery ledger keys on them. Convention: `c<module#>.<n>` (e.g.
+the consumer's mastery ledger keys on them. Convention: `c<module#>.<n>` (e.g.
 `c03.2`).
 
 `assets[]`: `{path, sha256, bytes, role, module?, transcript_path?}` —
@@ -166,7 +165,7 @@ Derived FROM the drill deck's cards (never re-authored from memory):
   question + answer non-empty; `time_budget_s` > 0.
 - **MUST NOT** — recognition-style items (yes/no, multiple choice, bare
   definitions) — the drill skills already ban these; the validator re-checks.
-- **SHOULD** — `rubric` mirrors the deck's fixed hostile rubric; the platform's
+- **SHOULD** — `rubric` mirrors the deck's fixed hostile rubric; the consumer's
   grader uses it verbatim.
 
 ## 5. CANON in the manifest
@@ -180,7 +179,8 @@ from MASTER_PLAN (append-only evolution across versions):
 - `stories[]`: `{id, project, numbers, module}` — ids `S01…`.
 - **MUST** — drill answers and canon facts are consistent: a fact cited by a
   drill must exist in `facts[]` (validator checks id references).
-- **SHOULD** — coach prompts on the platform retrieve from this section first.
+- **SHOULD** — coach prompts on the consumer side retrieve from this section
+  first.
 
 ## 6. Audio rules (storage/transfer-critical)
 
@@ -191,7 +191,7 @@ from MASTER_PLAN (append-only evolution across versions):
   Powers synced transcripts, search, skimming, and accessibility.
 - `chapters.json`: `{segments: [{offset_s, title}]}` — scrub landmarks from the
   audio skill's timestamps file.
-- Quiz audio (`audio.quiz`) and daily-mix files are per-module; the platform
+- Quiz audio (`audio.quiz`) and daily-mix files are per-module; consumers
   recompiles daily mixes itself from the drill bank + learner state (a static
   pre-rendered daily mix is a SHOULD, not the mechanism).
 
@@ -199,7 +199,7 @@ from MASTER_PLAN (append-only evolution across versions):
 
 - `tier: "client"` — runs in the learner's browser (Pyodide/WASM class).
   `deps[]` **MUST** be within the client allowlist (v1: `numpy`, `matplotlib`,
-  stdlib). Everything else ⇒ `tier: "sandbox"` (platform-side runner; later
+  stdlib). Everything else ⇒ `tier: "sandbox"` (consumer-side runner; later
   phase). The packaging skill assigns the tier; the validator checks the
   allowlist.
 - `requirements.txt` is flattened and exact — it is the screening input.
@@ -210,22 +210,22 @@ from MASTER_PLAN (append-only evolution across versions):
   numbers ∈ CANON, glossary compliance).
 - `verify/lab_qa.json` — lab harness results.
 - **SHOULD** — present for a *verified* badge; missing ⇒ package is still
-  valid but publishes unbadged. The platform MAY re-run the coherence gate
-  itself at publish (it ships the same script).
+  valid but ships unbadged. Consumers MAY re-run the coherence gate
+  themselves at ingest (they ship the same script).
 
-## 9. What the platform does with a package (informative)
+## 9. What a consumer does with a package (informative)
 
 1. Validate (spec above) → 2. optionally re-run coherence gate → 3. ingest
-   blobs content-addressed (dedup across versions and courses) → 4. originals
-   to Coldline/Archive lifecycle, derivatives stay CDN-hot → 5. render md →
-   responsive HTML at ingest (presentation is platform-owned, device-adaptive)
-   → 6. index manifest (search: title, outcome, concepts, glossary, transcript
-   text) → 7. publish snapshot.
+   blobs content-addressed (dedup across versions and courses) → 4. store
+   derivatives hot and originals cold (the consumer's storage policy) →
+   5. render md → responsive HTML at ingest (presentation is consumer-owned,
+   device-adaptive) → 6. index manifest (search: title, outcome, concepts,
+   glossary, transcript text) → 7. serve the snapshot.
 
 ## 10. Non-goals (v1)
 
-- No DRM or encryption (licensing enforcement is a platform-layer concern).
-- No learner state in the package — the progress ledger lives platform-side.
-- No slide HTML/SPA bundling — the platform renders drill decks natively from
+- No DRM or encryption (licensing enforcement is a consumer's concern).
+- No learner state in the package — progress ledgers live consumer-side.
+- No slide HTML/SPA bundling — consumers render drill decks natively from
   the drill bank; deck PDFs ride along for desktop/print.
-- No payment metadata — monetization is added at the platform layer later.
+- No payment metadata — monetization is a consumer-layer concern.

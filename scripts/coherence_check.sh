@@ -14,6 +14,8 @@
 #
 # This is a mechanical pre-pass, not a proof: review every hit with judgment.
 # Exit 0 = clean, 1 = drift found, 2 = setup problem (no plan / no CANON).
+# Writes a machine-readable receipt to verify/coherence.json (input to the
+# Course Package's verify/ section — see docs/COURSE_PACKAGE_SPEC.md §8).
 #
 # Usage: coherence_check.sh [project-dir]   (default: .)
 # Compatible with macOS bash 3.2 (no associative arrays, no mapfile).
@@ -40,6 +42,13 @@ if [[ -z "${CANON// /}" ]]; then
 fi
 echo "canon: $PLAN ($(echo "$CANON" | wc -l | tr -d ' ') lines)"
 
+# --- receipt temp files (defined early — used by every check below) --------------
+PAIRS="$(mktemp)"
+BANNED_OUT="$(mktemp)"
+NUM_OUT="$(mktemp)"
+MID_OUT="$(mktemp)"
+trap 'rm -f "$PAIRS" "$BANNED_OUT" "$NUM_OUT" "$MID_OUT"' EXIT
+
 # --- collect artifact files (layers ON) ----------------------------------------
 FILES=()
 for f in chapters/*.md slides/0*.md audio/scripts/*.md drills/*.md; do
@@ -63,8 +72,10 @@ if [[ -n "$BANNED" ]]; then
     # shellcheck disable=SC2086
     HITS="$(grep -rnw --include='*.md' -e "$syn" chapters slides drills audio/scripts 2>/dev/null | grep -v "$PLAN" || true)"
     if [[ -n "$HITS" ]]; then
-      echo "DRIFT (banned synonym '$syn'):"
-      echo "$HITS" | sed 's/^/  /'
+      {
+        echo "DRIFT (banned synonym '$syn'):"
+        echo "$HITS" | sed 's/^/  /'
+      } | tee -a "$BANNED_OUT"
       FAIL=1
     fi
   done <<< "$BANNED"
@@ -74,8 +85,6 @@ fi
 # token = integer/decimal + optional unit, e.g. 50ms, 2x, 85%, 3.5k, 120s
 # Emit "<token> <file>" pairs for tokens NOT whitelisted in the CANON text.
 NUMRE='[0-9]+(\.[0-9]+)?(ms|x|%|k|KB|MB|GB|s|pts?)'
-PAIRS="$(mktemp)"
-trap 'rm -f "$PAIRS"' EXIT
 for f in "${FILES[@]}"; do
   # shellcheck disable=SC2086
   grep -oE "$NUMRE" "$f" 2>/dev/null | sort -u | while IFS= read -r tok; do
@@ -86,6 +95,7 @@ done > "$PAIRS"
 # same non-canon token in 2+ distinct files → one fact, stated differently per layer
 DRIFT_OUT="$(awk '{c[$1]++; fl[$1]=fl[$1]" "$2} END {for (t in c) if (c[t]>=2) print "DRIFT (number " t " used in " c[t] " layers, not in CANON):" fl[t]}' "$PAIRS")"
 if [[ -n "$DRIFT_OUT" ]]; then
+  printf '%s\n' "$DRIFT_OUT" > "$NUM_OUT"
   echo "$DRIFT_OUT"
   FAIL=1
 fi
@@ -94,15 +104,44 @@ fi
 for f in slides/0*.md drills/*.md; do
   [[ -f "$f" ]] || continue
   if ! grep -qE 'M[0-9][0-9]' "$f"; then
-    echo "DRIFT (no module ID cited: $f — add 'Module: M0X' so layers stay linkable)"
+    { echo "DRIFT (no module ID cited: $f — add 'Module: M0X' so layers stay linkable)"; } | tee -a "$MID_OUT"
     FAIL=1
   fi
 done
 
+# --- receipt -----------------------------------------------------------------------
+write_receipt() {  # $1 = status
+  mkdir -p verify
+  python3 - "$1" "$PLAN" "${#FILES[@]}" "$BANNED_OUT" "$NUM_OUT" "$MID_OUT" <<'PYEOF'
+import sys, json, datetime
+status, plan, nfiles, banned_f, num_f, mid_f = sys.argv[1:7]
+def read(p):
+    try:
+        return [l.rstrip("\n") for l in open(p, encoding="utf-8") if l.strip()]
+    except OSError:
+        return []
+receipt = {
+    "gate": "coherence",
+    "status": status,
+    "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+    "plan": plan,
+    "files_scanned": int(nfiles),
+    "banned_synonym_drift": read(banned_f),
+    "number_drift": read(num_f),
+    "missing_module_ids": read(mid_f),
+}
+with open("verify/coherence.json", "w", encoding="utf-8") as f:
+    f.write(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")
+print(f"receipt: verify/coherence.json ({status})")
+PYEOF
+}
+
 # --- verdict ----------------------------------------------------------------------
 if (( FAIL )); then
+  write_receipt fail
   echo "FAIL: cross-layer drift found — fix the artifacts or append the facts to CANON."
   exit 1
 fi
+write_receipt pass
 echo "PASS: no banned synonyms, no cross-layer number drift, module IDs present."
 exit 0

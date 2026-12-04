@@ -34,7 +34,7 @@ MP3s from killed jobs) are catalogued in the skills' pitfall lists.
 | **[building-training-slides](skills/building-training-slides/)** | Slidev drill decks (question → commit → reveal), reliable PDF export |
 | **[producing-training-audio](skills/producing-training-audio/)** | speech-native narrated lessons, an audible recall quiz (weakest-first daily mix), and a record→transcribe→score drill loop |
 | **[running-training-drills](skills/running-training-drills/)** | reconstruction drills, daily retention ritual, hostile cascades, learner-authored cards, night-before one-pager, mock-examiner prompts |
-| **[packaging-training-package](skills/packaging-training-package/)** | publishing: assemble + validate the Course Package (`manifest.json`, content-addressed assets, Opus audio, drill bank) for the learning platform |
+| **[packaging-training-package](skills/packaging-training-package/)** | export: assemble + validate a portable Course Package (`manifest.json`, content-addressed assets, Opus audio, drill bank) |
 
 ## Install
 
@@ -62,19 +62,37 @@ cd agent-teaching-skills && ./scripts/install.sh
 Then, in an agent session: *"create training materials for \<topic\>"* — the
 orchestrator skill runs the phases: **Diagnose → Design → Build → Verify → Drill.**
 
-## Publishing to the platform
+## Keeping projects fresh
 
-Finished projects ship as a **Course Package** — one canonical artifact the
-learning platform ingests: `manifest.json` (CANON, concept graph, drill bank,
-asset index with sha256), Opus audio + transcripts, drills as JSON, QA
-receipts. Spec: **[docs/COURSE_PACKAGE_SPEC.md](docs/COURSE_PACKAGE_SPEC.md)**.
-Run `make package` in a scaffolded project (or the
-**packaging-training-package** skill) to assemble + validate it.
+Projects are standalone folders whose repo-owned copies (scripts, Makefile)
+drift as this repo moves. **`skills.lock`** (written by `scaffold.sh`) records
+what was installed; **`scripts/doctor.sh <project> [--fix]`** reconciles old
+projects against repo HEAD — refreshes unmodified copies, never clobbers
+user-modified ones (`.new` siblings instead), backfills missing scaffold
+pieces, and prints a regeneration checklist. Details:
+**[docs/UPGRADING.md](docs/UPGRADING.md)**.
 
-The platform itself lives in a separate repo:
+## Repo boundary
+
+This repo owns **build + export** only: training project → layers → verify →
+portable Course Package. The package format is **consumer-agnostic** — a
+learning platform, a static viewer, another agent, or an archive. It knows
+nothing about who consumes packages; consumer concerns (serving, learner
+state, rendering, payments) live elsewhere.
+
+## Exporting a Course Package
+
+Finished projects ship as a **Course Package** — one canonical, portable
+artifact: `manifest.json` (CANON, concept graph, drill bank, asset index with
+sha256), Opus audio + transcripts, drills as JSON, QA receipts. Spec:
+**[docs/COURSE_PACKAGE_SPEC.md](docs/COURSE_PACKAGE_SPEC.md)**. Run
+`make package` in a scaffolded project (or the **packaging-training-package**
+skill) to assemble + validate it.
+
+One consumer of this format is
 [agent-teaching-platform](https://github.com/ethanhanguyen/agent-teaching-platform)
-(creator Studio, learner PWA, publish pipeline). This repo stays
-skills-only — the package spec above is the only coupling between the two.
+(creator Studio, learner PWA, publish pipeline) — its docs live there. The
+package spec above is the only coupling between the two repos.
 
 ## Requirements
 

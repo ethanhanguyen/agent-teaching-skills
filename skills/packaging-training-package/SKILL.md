@@ -1,6 +1,6 @@
 ---
 name: packaging-training-package
-description: Use when publishing finished training material to the learning platform — assembling the Course Package (manifest, content-addressed assets, Opus audio, drill bank) from a completed training project, or when asked to "publish", "package", or "export for the platform". Runs after all layers are built and verified.
+description: Use when exporting finished training material as a portable Course Package — assembling the package (manifest, content-addressed assets, Opus audio, drill bank) from a completed training project, or when asked to "package" or "export" the material. Runs after all layers are built and verified.
 ---
 
 # Packaging Training Package
@@ -8,13 +8,15 @@ description: Use when publishing finished training material to the learning plat
 ## Overview
 
 Turns a completed training project (the scaffold.sh layout) into a **Course
-Package** — the single artifact the platform ingests. Core principle:
-**semantic fields are agent-authored, mechanical fields are script-computed.**
-You never hand-compute a hash; the script never invents a concept graph.
+Package** — a portable, self-verifying artifact any consumer can ingest
+(a learning platform, a static viewer, another agent, an archive). Core
+principle: **semantic fields are agent-authored, mechanical fields are
+script-computed.** You never hand-compute a hash; the script never invents a
+concept graph.
 
 Spec: [docs/COURSE_PACKAGE_SPEC.md](../../docs/COURSE_PACKAGE_SPEC.md) — read
 it before your first packaging run. The validator is the contract's enforcer;
-a package that fails validation does not publish.
+a package that fails validation does not ship.
 
 ## Source contract
 
@@ -47,13 +49,13 @@ layers, then package.
 
 - `concepts[]` — the mastery graph. Derive from MASTER (master/framework/skim
   prioritization) + each module's scope; one concept per atomic, testable idea.
-  Ids are **stable across versions** — the platform's mastery ledger keys on
+  Ids are **stable across versions** — a consumer's mastery ledger keys on
   them, so renaming a concept id orphans learner history. `c<module#>.<n>`.
 - `outcome_promise` — verbatim from the MASTER_PLAN's measurable mastery
   definition; it is the course page's contract.
 - `labs[].tier` — `client` only when deps ⊆ {numpy, matplotlib, stdlib};
   otherwise `sandbox` (validator enforces the allowlist).
-- `diagnosis`/`build_spec` — copy from MASTER_PLAN; they drive the platform's
+- `diagnosis`/`build_spec` — copy from MASTER_PLAN; they drive a consumer's
   scenario re-planning.
 
 **Step 2 — the exporter computes the rest** (mechanical):
@@ -76,11 +78,11 @@ python3 scripts/validate_package.py <project-dir>/package
 ```
 
 Fix every **error**; review every **warning** (missing transcript, missing QA
-receipts, unbadged publish). Iterate until clean.
+receipts, unbadged export). Iterate until clean.
 
 ## Drill bank (usually your only real authoring work)
 
-The platform's drill engine consumes `drill_bank.json`, not your md deck. If
+A consumer's drill engine runs on `drill_bank.json`, not your md deck. If
 the drill layer didn't already emit it (see running-training-drills → package
 export), derive it **from the deck cards** — question verbatim, strong answer
 split into thesis/number/caveat/mechanism, the trap + its answer, anchor figure
@@ -109,5 +111,4 @@ The exporter enforces this split; don't fight it by hand-adding files.
 | Renaming concept ids on v2 | Ids are stable — the mastery ledger depends on it |
 | Shipping MP3 because ffmpeg is missing | Install ffmpeg (brew install ffmpeg); Opus halves transfer cost |
 | Inventing a concept graph from memory | Derive from the prioritization table + module scopes |
-| Publishing without QA receipts | Package stays unbadged; usually not what you want |
-| Deck content differing from drill_bank.json | The bank is derived from the deck, one item per card, verbatim questions |
+| Exporting without QA receipts | Package ships unbadged; usually not what you want || Deck content differing from drill_bank.json | The bank is derived from the deck, one item per card, verbatim questions |

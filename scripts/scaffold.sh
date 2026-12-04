@@ -11,7 +11,7 @@ mkdir -p "$TARGET"
 cd "$TARGET"
 
 # Layer skeleton (L0-L4)
-mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills scripts
+mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills scripts verify
 
 # Templates
 cp "$SRC/templates/master-plan-starter.md" 00_MASTER_PLAN.md
@@ -167,6 +167,25 @@ make notebooks figures qa coherence pdf           # build + verify + export PDFs
 Fill \`00_MASTER_PLAN.md\` first — it is the contract. The syllabus routes you
 through everything else, day by day.
 EOF
+
+# skills.lock — conventions baseline; doctor.sh uses it to refresh safely later
+GIT_SHA="$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+sha() { shasum -a 256 "$1" 2>/dev/null | cut -d' ' -f1; }
+python3 - "$TARGET/skills.lock" "$GIT_SHA" \
+  "scripts/coherence_check.sh:$(sha "$SRC/scripts/coherence_check.sh")" \
+  "scripts/export_pdf.sh:$(sha "$SRC/scripts/export_pdf.sh")" \
+  "scripts/lab_qa.py:$(sha "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py")" \
+  "PITFALLS.md:$(sha "$SRC/skills/creating-training-materials/references/PITFALLS.md")" \
+  "Makefile:$(sha "$SRC/templates/Makefile")" <<'PYEOF'
+import json, sys, datetime
+lock_path, git_sha = sys.argv[1], sys.argv[2]
+files = dict(p.split(":", 1) for p in sys.argv[3:])
+lock = {"conventions": 1, "skills_git_sha": git_sha,
+        "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "files": files}
+with open(lock_path, "w") as f:
+    f.write(json.dumps(lock, indent=2, sort_keys=True) + "\n")
+PYEOF
 
 echo "Scaffolded $TOPIC at $TARGET"
 echo "Next: fill 00_MASTER_PLAN.md (the contract), then build layers L1 → L0."

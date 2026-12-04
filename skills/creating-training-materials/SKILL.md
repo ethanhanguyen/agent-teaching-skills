@@ -104,13 +104,13 @@ the mastery bar, re-measure. The retention layer is a first-class build.
 **`01_SYLLABUS.md` is the drill-phase checklist** — its checkpoint gates decide
 advancement; its spaced-review rows are ordered weakest-first from the drill log.
 
-### Phase 6 — Package (optional — publishing to the learning platform)
+### Phase 6 — Package (optional — export a portable Course Package)
 
 Only after Phase 4's gates pass. Load **packaging-training-package**: author
 `manifest.src.json` (concepts, modules, labs tiers, license) at the project
 root, emit `drills/drill_bank.json`, then run `make package` (exporter +
 validator; spec: `docs/COURSE_PACKAGE_SPEC.md`). A package that fails
-validation does not publish.
+validation does not ship.
 
 ## Common mistakes
 
