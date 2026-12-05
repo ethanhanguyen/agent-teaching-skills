@@ -224,6 +224,49 @@ def validate(pkg_root: Path, m: dict) -> None:
     for stem in sorted(audio_stems - transcripts):
         warn(f"audio '{stem}' has no transcript — searchable/accessible audio needs one")
 
+    # --- practice sheets (spec v1.1 draft, additive in 1.0)
+    for p in m.get("practice") or []:
+        rel = p.get("path")
+        if not rel:
+            err(f"practice entry missing path: {p}")
+        elif rel not in indexed:
+            err(f"practice path not in asset index: {rel}")
+        elif indexed[rel].get("role") != "text.practice":
+            err(f"practice {rel!r} must carry role text.practice")
+        if not p.get("title"):
+            err(f"practice entry missing title: {p}")
+
+    # --- build_spec layer claims vs shipped assets (drift detector)
+    # build_spec is copied from the MASTER_PLAN verbatim; nothing upstream
+    # reconciles it against what actually shipped. A claim with no backing
+    # assets misleads every consumer (support matrices, contract cards).
+    _LAYER_ROLE = {
+        "chapters": "text.chapter",
+        "labs": "lab",
+        "figures": "figure",
+        "quickref": "text.quickref",
+        "drills": "drills.bank",
+        "slides": "slides",
+        "narrated-lesson audio": "audio.lesson",
+        "quiz-loop audio": "audio.quiz",
+        "practice sheets": "text.practice",
+    }
+    roles_present = {a.get("role") for a in assets}
+    for layer, state in re.findall(r"([a-z][a-z -]*?)\s+(ON|OFF)\b",
+                                   (m.get("build_spec") or {}).get("layers") or "",
+                                   re.IGNORECASE):
+        layer = layer.strip().lower()
+        role = _LAYER_ROLE.get(layer)
+        if role is None:
+            continue
+        claimed_on = state.upper() == "ON"
+        shipped = role in roles_present
+        if claimed_on and not shipped:
+            warn(f"build_spec claims {layer} ON but the package ships no "
+                 f"{role} assets — consumers will degrade or misreport")
+        elif not claimed_on and shipped:
+            warn(f"build_spec claims {layer} OFF but {role} assets are shipped")
+
     # --- verify receipts
     ver = m.get("verify") or {}
     if not (ver.get("coherence") or {}).get("path") and \
