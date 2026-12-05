@@ -60,8 +60,22 @@ shows them, they're optional; this file wins on any conflict.
 - **Explain from zero on purpose** — the reader must be able to *re-transmit* it.
   If a sentence assumes the conclusion, expand it.
 - **One idea per paragraph; signpost** ("here's the part everyone gets wrong…")
-- **Predict-first prompts** at key junctures: "Before reading on: what do you think
-  happens if…?" — the prediction gap is the learning moment
+- **Predict-first prompts** at key junctures — the prediction gap is the
+  learning moment. **Emit format is contractual** (the platform's ingest
+  detects it mechanically): a *standalone paragraph* starting with the exact
+  prefix `Predict-first:` followed by the question in italics, placed
+  **immediately before the fenced code block it predicts**. Example:
+
+  ```markdown
+  Predict-first: *what does this print — and how many list objects exist?*
+
+  ```python
+  a = [1, 2, 3]
+  b = a
+  ```
+
+  Prose variations ("Before reading on: …") don't render as interactive
+  predict cells — keep the literal prefix when the chapter wants the cell.
 - **Every recommendation carries its boundary.** A chapter should volunteer at
   least three limitations (one per major recommendation section, §3–§7).
 - **Numbers over adjectives** — every claim that can carry a number, carries one.

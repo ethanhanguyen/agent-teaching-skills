@@ -99,3 +99,17 @@ where the highlighted word *doesn't* win attention).
 | API code with no offline path | Stub mode is mandatory |
 | Exercises = "run this and see" | Exercises must require a decision or an artifact |
 | Polishing notebooks into products | They're lab benches — iterate cheaply |
+
+## Tier awareness (the platform runs labs differently)
+
+The packaging skill assigns each lab a `tier` from its `deps[]`; the platform
+runs `client` labs **in the learner's browser** (Pyodide/JupyterLite) and
+`sandbox` labs on a platform runner (later phase). Tier is mechanical, so
+author accordingly:
+
+- If a lab should run **client-side**, import only the allowlist: `numpy`,
+  `matplotlib`, stdlib. `requests`/network code, `ipykernel`, or any heavy
+  wheel silently demotes the lab to `sandbox` — where it shows the learner a
+  "runs on the platform runner" lock instead of a runnable experiment.
+- Keep experiments pure-compute (numpy/stdlib) and put any data inline or in
+  the notebook; client kernels have no filesystem and no network.

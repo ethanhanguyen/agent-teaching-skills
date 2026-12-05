@@ -103,6 +103,7 @@ Top level:
 | `syllabus` | object | MUST | `{path, sha256}` of `01_SYLLABUS.md` |
 | `drills` | object | SHOULD | `{path, sha256, count}` of the drill bank |
 | `labs` | array | SHOULD | one per lab: `{module, notebook, tier, deps[]}` |
+| `practice` | array | SHOULD (v1.1 draft, additive) | read-only practice sheets rendered by consumers as documents: `{path, title, minutes?}` — minutes are creator-authored; paths must be indexed assets with role `text.practice`. For paper-first courses (calc drills, mock exams, case reviews) the drill engine deliberately does *not* gamify |
 | `assets` | array | MUST | full asset index, see below |
 | `verify` | object | SHOULD | `{coherence: {status, path}, lab_qa: {status, path}, run_at}` |
 | `tool` | object | SHOULD | `{skills: "agent-teaching-skills <version/git-sha>", exporter: "1.0"}` |
@@ -130,8 +131,8 @@ the consumer's mastery ledger keys on them. Convention: `c<module#>.<n>` (e.g.
 
 `assets[]`: `{path, sha256, bytes, role, module?, transcript_path?}` —
 `role` ∈ `text.masterplan | text.syllabus | text.chapter | text.quickref |
-pdf | figure | figure.data | slides | audio.lesson | audio.quiz | transcript |
-audio.meta | lab | lab.src | drills.bank | verify`.
+text.practice | pdf | figure | figure.data | slides | audio.lesson |
+audio.quiz | transcript | audio.meta | lab | lab.src | drills.bank | verify`.
 
 ## 4. Drill bank (`drill_bank.json`)
 
@@ -229,6 +230,15 @@ from MASTER_PLAN (append-only evolution across versions):
    5. render md → responsive HTML at ingest (presentation is consumer-owned,
    device-adaptive) → 6. index manifest (search: title, outcome, concepts,
    glossary, transcript text) → 7. serve the snapshot.
+
+Consumers may also derive learner-facing affordances from the manifest's
+STRUCTURE (modules[] fields + asset roles) without creators declaring them —
+e.g. a scenario support matrix (commute needs narrated audio, night_before
+needs the quickref one-pager) or a "built layers" contract card. Derive from
+structure, not from `build_spec` prose: the exporter copies build_spec
+verbatim from the MASTER_PLAN and the validator warns when its layer claims
+drift from the shipped assets. A v1.1 SHOULD may let creators pin
+`build_spec.presets` overrides explicitly.
 
 ## 10. Non-goals (v1)
 
