@@ -36,6 +36,7 @@ ROLE_RULES = [  # (path-prefix under assets/, role)
     ("assets/text/01_SYLLABUS.md", "text.syllabus"),
     ("assets/text/chapters/", "text.chapter"),
     ("assets/text/quickref/", "text.quickref"),
+    ("assets/text/practice/", "text.practice"),
     ("assets/pdf/", "pdf"),
     ("assets/figures/data/", "figure.data"),
     ("assets/figures/", "figure"),
@@ -144,7 +145,7 @@ def collect(project: Path) -> dict[str, list[Path]]:
                                 "quickref": [], "pdf": [], "figures": [], "figdata": [],
                                 "slides": [], "audio": [], "transcripts": [],
                                 "chaptermeta": [], "labs": [], "labsrc": [],
-                                "drills": [], "verify": []}
+                                "drills": [], "practice": [], "verify": []}
     if (project / "00_MASTER_PLAN.md").exists():
         g["masterplan"].append(project / "00_MASTER_PLAN.md")
     if (project / "01_SYLLABUS.md").exists():
@@ -179,6 +180,12 @@ def collect(project: Path) -> dict[str, list[Path]]:
             g["labsrc"] = sorted((project / "notebooks" / "src").glob("*.py"))
     if (project / "drills").exists():
         g["drills"] = sorted((project / "drills").glob("drill_bank.json"))
+        # paper-first practice sheets (calc drills, mocks, case reviews) ride
+        # along as read-only documents — the drill engine doesn't gamify them.
+        # cheat_sheet.md is excluded: it IS the quickref (root 02_*.md)
+        g["practice"] = sorted(p for p in (project / "drills").glob("*.md")
+                               if p.name != "drill_bank.json"
+                               and p.name != "cheat_sheet.md")
     for cand in ("verify/coherence.json", "coherence.json", "scripts/coherence.json"):
         if (project / cand).exists():
             g["verify"].append(project / cand)
@@ -197,6 +204,7 @@ def collect(project: Path) -> dict[str, list[Path]]:
 def copy_into(pkg: Path, groups: dict[str, list[Path]], project: Path) -> None:
     dest_map = [("masterplan", "assets/text"), ("syllabus", "assets/text"),
                 ("chapters", "assets/text/chapters"), ("quickref", "assets/text/quickref"),
+                ("practice", "assets/text/practice"),
                 ("pdf", "assets/pdf"), ("figures", "assets/figures"),
                 ("figdata", "assets/figures/data"), ("slides", "assets/slides"),
                 ("labs", "assets/labs"), ("labsrc", "assets/labs/src"),
@@ -377,6 +385,7 @@ def main() -> int:
         "drills": next(({"path": a["path"], "sha256": a["sha256"]}
                         for a in assets if a["role"] == "drills.bank"), None),
         "labs": src.get("labs", []),
+        "practice": src.get("practice", []),
         "assets": assets,
         "verify": src.get("verify") or {},
         "tool": {"skills": "agent-teaching-skills", "exporter": SPEC_VERSION,

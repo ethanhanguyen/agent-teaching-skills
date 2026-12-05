@@ -19,6 +19,7 @@ from pathlib import Path
 
 SPEC_VERSIONS = {"1.0"}
 ROLES = {"text.masterplan", "text.syllabus", "text.chapter", "text.quickref",
+         "text.practice",
          "pdf", "figure", "figure.data", "slides", "audio.lesson", "audio.quiz",
          "transcript", "audio.meta", "lab", "lab.src", "drills.bank", "verify", "misc"}
 DRILL_TYPES = {"free_recall", "mechanism_why", "scenario", "contrast", "trap",
