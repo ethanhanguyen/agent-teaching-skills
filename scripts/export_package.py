@@ -27,6 +27,8 @@ import tarfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+
 SPEC_VERSION = "1.1"
 OPUS_BITRATE = "32k"
 AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".flac"}
@@ -378,6 +380,10 @@ def main() -> int:
     ap.add_argument("--include-masterplan", action="store_true",
                     help="v1.1: ship 00_MASTER_PLAN.md anyway (legacy warn-tier — "
                     "the manifest already carries its projections; sources stay home)")
+    ap.add_argument("--force", action="store_true",
+                    help="bundle even when validation reports errors (the "
+                    "platform still rejects them at publish — this only "
+                    "skips the local gate)")
     args = ap.parse_args()
     project = args.project.resolve()
     if not project.exists():
@@ -522,12 +528,27 @@ def main() -> int:
         print(f"  {role:<16} {size / 1e6:8.2f} MB")
     print(f"  {'TOTAL':<16} {total / 1e6:8.2f} MB  ({len(assets)} files)")
 
+    # --- validate BEFORE shipping (the local gate; the platform runs the
+    # same script at publish). Errors block the bundle unless --force.
+    validator = HERE / "validate_package.py"
+    v = subprocess.run([sys.executable, str(validator), str(pkg)],
+                       capture_output=True, text=True)
+    sys.stdout.write(v.stdout)
+    if v.returncode not in (0, 1):
+        print(f"error: validator itself failed (exit {v.returncode}) — "
+              "see output above", file=sys.stderr)
+        return 1
+    if v.returncode == 1 and not args.force:
+        print("error: package failed validation — fix the errors above, or "
+              "re-run with --force to bundle anyway (the platform will "
+              "still reject it at publish)", file=sys.stderr)
+        return 1
+
     if not args.no_bundle:
         bundle = project / f"{course['id']}_v{course['version']}.tpkg.tar.gz"
         with tarfile.open(bundle, "w:gz") as tf:
             tf.add(pkg, arcname="package")
         print(f"Bundle:  {bundle}  ({bundle.stat().st_size / 1e6:.2f} MB)")
-    print("\nNext: python3 scripts/validate_package.py", pkg)
     return 0
 
 
