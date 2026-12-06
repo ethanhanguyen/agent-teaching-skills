@@ -17,15 +17,28 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-SPEC_VERSIONS = {"1.0"}
+SPEC_VERSIONS = {"1.0", "1.1"}
 ROLES = {"text.masterplan", "text.syllabus", "text.chapter", "text.quickref",
          "text.practice",
-         "pdf", "figure", "figure.data", "slides", "audio.lesson", "audio.quiz",
-         "transcript", "audio.meta", "lab", "lab.src", "drills.bank", "verify", "misc"}
+         "pdf", "figure", "figure.params", "figure.data", "slides",
+         "audio.lesson", "audio.quiz", "transcript", "audio.meta",
+         "lab", "lab.src", "code.exercise", "code.tests",
+         "drills.bank", "verify", "misc"}
+# v1.1 (ADR-027 material-role criteria): legacy warn-tier roles — valid for
+# backward compatibility, but they carry no learner muscle / drift by design.
+LEGACY_ROLES = {"text.masterplan": "creator-side source — sources stay home "
+                "(the workspace/sources export is the A→B round trip)",
+                "slides": "creator rehearsal artifact — consumers render "
+                "drills natively from the drill bank",
+                "pdf": "platform-derived from rendered HTML — text PDFs are "
+                "no longer a package role"}
 DRILL_TYPES = {"free_recall", "mechanism_why", "scenario", "contrast", "trap",
-               "number_meaning"}
+               "number_meaning", "code_review", "sketch"}
+ATTACHMENT_KINDS = {"code", "sketch", "figure_ref"}
 BANNED_DRILL_HINTS = re.compile(r"^\s*(yes/no|true/false|multiple choice)\b", re.I)
 CLIENT_ALLOWLIST = {"numpy", "matplotlib"}
+# exercises: pytest grades in-browser (pure Python, micropip-installable)
+EXERCISE_CLIENT_ALLOWLIST = CLIENT_ALLOWLIST | {"pytest"}
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}$")
 
 errors: list[str] = []
@@ -111,6 +124,9 @@ def validate(pkg_root: Path, m: dict) -> None:
             err(f"size mismatch: {rel}")
         if a.get("role") not in ROLES:
             err(f"unknown role {a.get('role')!r} for {rel}")
+        elif a.get("role") in LEGACY_ROLES:
+            warn(f"legacy role {a.get('role')!r} for {rel} — "
+                 f"{LEGACY_ROLES[a.get('role')]}")
 
     for sub in ("assets", "verify"):
         base = pkg_root / sub
@@ -197,6 +213,33 @@ def validate(pkg_root: Path, m: dict) -> None:
                     err(f"{tag}: time_budget_s must be > 0")
                 if BANNED_DRILL_HINTS.match(it.get("question") or ""):
                     err(f"{tag}: recognition-style question banned")
+                att = it.get("attachment")
+                if att is not None:
+                    if not isinstance(att, dict) or att.get("kind") not in ATTACHMENT_KINDS:
+                        err(f"{tag}: attachment.kind must be one of "
+                            f"{sorted(ATTACHMENT_KINDS)}")
+                    else:
+                        apath = att.get("path")
+                        if apath:
+                            if apath not in indexed:
+                                err(f"{tag}: attachment path not in asset index: {apath!r}")
+                            else:
+                                arole = indexed[apath].get("role")
+                                ok_role = ({"figure_ref": ("figure", "figure.data"),
+                                            "code": ("code.exercise",),
+                                            "sketch": ("figure",)}.get(att["kind"]) or ())
+                                if arole not in ok_role:
+                                    err(f"{tag}: attachment kind {att['kind']!r} "
+                                        f"needs role in {ok_role}, got {arole!r}")
+                        elif att.get("kind") in ("code", "sketch") and not (att.get("note") or "").strip():
+                            err(f"{tag}: {att['kind']} attachment needs a path "
+                                "or a note (inline content pointer)")
+                if it.get("type") == "code_review" and not att:
+                    err(f"{tag}: code_review drill requires an attachment "
+                        "(the flawed snippet)")
+                if it.get("type") == "sketch" and not att:
+                    err(f"{tag}: sketch drill requires an attachment "
+                        "(the seeded/blank canvas pointer)")
             if n != (drills.get("count") if drills.get("count") is not None else n):
                 err(f"drills.count mismatch: manifest says {drills.get('count')}, bank has {n}")
         except json.JSONDecodeError as e:
@@ -215,6 +258,40 @@ def validate(pkg_root: Path, m: dict) -> None:
         req = pkg_root / "assets/labs/requirements.txt"
         if lab and not req.exists():
             warn("labs present but assets/labs/requirements.txt missing")
+
+    # --- code exercises (spec v1.1, ADR-027)
+    ex_assets = {a["path"]: a for a in assets if a.get("role") == "code.exercise"}
+    for ex in m.get("exercises") or []:
+        tag = f"exercise {ex.get('statement', '?')}"
+        if ex.get("module") not in mod_ids:
+            err(f"{tag}: unknown module {ex.get('module')!r}")
+        if ex.get("concept") and concepts and ex.get("concept") not in con_ids:
+            err(f"{tag}: unknown concept {ex.get('concept')!r}")
+        stmt = ex.get("statement")
+        if not stmt:
+            err(f"{tag}: missing statement path")
+        elif stmt not in indexed:
+            err(f"{tag}: statement path not in asset index: {stmt!r}")
+        elif ex_assets.get(stmt) is None and indexed[stmt].get("role") != "code.exercise":
+            err(f"{tag}: statement {stmt!r} must carry role code.exercise")
+        tests = ex.get("tests")
+        if not tests:
+            err(f"{tag}: missing tests path")
+        elif tests not in indexed:
+            err(f"{tag}: tests path not in asset index: {tests!r}")
+        elif indexed[tests].get("role") != "code.tests":
+            err(f"{tag}: tests {tests!r} must carry role code.tests")
+        tier = ex.get("tier")
+        if tier not in ("client", "sandbox"):
+            err(f"{tag}: bad tier {tier!r}")
+        elif tier == "client":
+            offenders = [d for d in (ex.get("deps") or []) if d not in EXERCISE_CLIENT_ALLOWLIST]
+            if offenders:
+                err(f"{tag}: client tier with deps outside allowlist: {offenders}")
+    if m.get("exercises") and not any(
+            a.get("role") == "verify" and "exercises" in a.get("path", "") for a in assets):
+        warn("exercises present but no verify/exercises.json receipt — "
+             "tests that never ran are an unverified claim; package ships unbadged")
 
     # --- audio
     transcripts = {Path(a["path"]).name.split(".")[0] for a in assets
@@ -243,6 +320,7 @@ def validate(pkg_root: Path, m: dict) -> None:
     _LAYER_ROLE = {
         "chapters": "text.chapter",
         "labs": "lab",
+        "exercises": "code.exercise",
         "figures": "figure",
         "quickref": "text.quickref",
         "drills": "drills.bank",

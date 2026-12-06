@@ -1,9 +1,18 @@
-# Course Package Spec — v1.0
+# Course Package Spec — v1.1
 
 > A portable format for finished training material. **Any consumer** can ingest
 > a package conforming to this spec — a learning platform, a static viewer,
 > another agent, or an archive. Consumers enforce everything marked **MUST**;
 > everything marked **SHOULD** produces a warning, not a rejection.
+>
+> **v1.1 (additive over v1.0):** code exercises (`code.exercise`/`code.tests`
+> + `exercises[]` + `verify/exercises.json`), interactive figures
+> (`figure.params`), drill `attachment` + `code_review`/`sketch` types,
+> `audio.quiz` re-derived (compiled from the drill bank), text `pdf` moved to
+> platform-derived, `text.masterplan`/`slides` demoted to legacy warn-tier.
+> Rationale: the material-role criteria + audience gate (kept in the platform
+> repo's `docs/MATERIAL_ROLES.md`, ADR-027). v1.0 packages stay valid; new
+> roles are optional.
 
 Design goals, in order:
 
@@ -29,17 +38,22 @@ package/
   manifest.json                     # the contract (see §3)
   assets/
     text/
-      00_MASTER_PLAN.md             # internal — consumers may keep private
+      00_MASTER_PLAN.md             # LEGACY (v1.1: SHOULD NOT ship) — creator-side
+                                    # source; lives in the workspace/sources export
       01_SYLLABUS.md                # the learner routing table
       chapters/<NN>_<slug>.md       # long-form chapters (L1)
       quickref/*.md                 # compressed one-pagers (L0)
-    pdf/                            # learner-facing PDF exports, if built
-      *.pdf
+    exercises/                      # auto-graded code exercises (v1.1; see §7)
+      <module>.md                   # statement: task, starter code, hints, collapsed solution
+      tests/<module>_tests.py       # hidden test battery (graded mechanically)
+      requirements.txt              # flattened deps for tier screening
     figures/                        # SVG preferred; PNG accepted
       <name>.svg
       data/<name>.csv|json          # underlying data, when it exists
-    slides/                         # deck PDF exports (rehearsal artifact)
-      <name>.pdf
+      <name>.params.json            # optional (v1.1): interactive knobs — see §3
+    slides/                         # LEGACY-optional (v1.1): deck PDF exports
+      <name>.pdf                    #   (creator rehearsal artifact; hosted builds
+                                    #   default OFF; consumers render drills natively)
     audio/                          # speech assets, derivative-only
       <module|name>.opus            # Opus 24–32 kbps mono (MUST for new packages)
       <name>.transcript.json        # sentence-level transcript w/ timings
@@ -53,10 +67,18 @@ package/
   verify/
     coherence.json                  # output/receipt of the coherence gate
     lab_qa.json                     # output of the lab QA harness (run_mode: stub|real)
+    exercises.json                  # (v1.1) exercises-QA receipt: hidden tests pass
+                                    #   on the reference solution (run_mode: real)
     provenance.json                 # output of the CANON provenance gate
     provenance/                     # per-fact src: receipts (url, fetched, quote)
       F01.md
 ```
+
+> **v1.1 note — text `pdf/` moved to platform-derived.** Learner-facing PDFs of
+> chapters/syllabus/quickref are no longer package roles: the presentation is
+> consumer-owned (ADR-005 logic), so a consumer renders md → HTML → print PDF
+> from the *same* HTML the learner sees. Creator-side `make pdf` stays a local
+> convenience; the exporter no longer collects `pdf/` into the package.
 
 Rules:
 
@@ -67,8 +89,15 @@ Rules:
   (manifest records `transcode: "skipped"`).
 - **MUST NOT** — include build intermediates, TTS models, `.env`, virtualenvs,
   node_modules, or the creator's raw recordings.
+- **MUST NOT** (v1.1) — include text PDFs (`pdf/`); they are platform-derived
+  from the rendered HTML (see the layout note above).
+- **SHOULD NOT** (v1.1) — ship `00_MASTER_PLAN.md` or slide decks: the
+  manifest already carries diagnosis/build_spec/CANON projections of the plan
+  (sources stay home — spec goal 3), and drills render natively from the
+  drill bank. Legacy packages that include them validate with a warning.
 - **SHOULD** — figures are SVG with their generating data alongside; PNG is a
-  fallback, not the default.
+  fallback, not the default. A figure whose mechanism rewards exploration MAY
+  add `<name>.params.json` (interactive knobs — see §3).
 - **SHOULD** — every module with layers ON has its chapter, figure, drill
   coverage, and (if audio layer ON) its narrated lesson.
 
@@ -89,7 +118,7 @@ Top level:
 
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| `spec_version` | string | MUST | `"1.0"` |
+| `spec_version` | string | MUST | `"1.0"` or `"1.1"` |
 | `package_id` | string | MUST | `sha256` over the canonical manifest body (set by exporter) |
 | `created_at` | string | MUST | ISO 8601 UTC |
 | `creator` | object | MUST | `{name, handle, contact}` — all three MAY be placeholders in v1 |
@@ -103,10 +132,11 @@ Top level:
 | `syllabus` | object | MUST | `{path, sha256}` of `01_SYLLABUS.md` |
 | `drills` | object | SHOULD | `{path, sha256, count}` of the drill bank |
 | `labs` | array | SHOULD | one per lab: `{module, notebook, tier, deps[]}` |
+| `exercises` | array | SHOULD (v1.1) | one per code exercise: `{module, concept, statement, tests, tier, deps[]}` — see §7 |
 | `practice` | array | SHOULD (v1.1 draft, additive) | read-only practice sheets rendered by consumers as documents: `{path, title, minutes?}` — minutes are creator-authored; paths must be indexed assets with role `text.practice`. For paper-first courses (calc drills, mock exams, case reviews) the drill engine deliberately does *not* gamify |
 | `assets` | array | MUST | full asset index, see below |
-| `verify` | object | SHOULD | `{coherence: {status, path}, lab_qa: {status, path}, run_at}` |
-| `tool` | object | SHOULD | `{skills: "agent-teaching-skills <version/git-sha>", exporter: "1.0"}` |
+| `verify` | object | SHOULD | `{coherence: {status, path}, lab_qa: {status, path}, exercises: {status, path}, run_at}` |
+| `tool` | object | SHOULD | `{skills: "agent-teaching-skills <version/git-sha>", exporter: "1.1"}` |
 
 `course`:
 
@@ -131,8 +161,20 @@ the consumer's mastery ledger keys on them. Convention: `c<module#>.<n>` (e.g.
 
 `assets[]`: `{path, sha256, bytes, role, module?, transcript_path?}` —
 `role` ∈ `text.masterplan | text.syllabus | text.chapter | text.quickref |
-text.practice | pdf | figure | figure.data | slides | audio.lesson |
-audio.quiz | transcript | audio.meta | lab | lab.src | drills.bank | verify`.
+text.practice | figure | figure.params | figure.data | slides | audio.lesson |
+audio.quiz | transcript | audio.meta | lab | lab.src | code.exercise |
+code.tests | drills.bank | verify`.
+
+> **v1.1 role notes.** The `pdf` role is retired (platform-derived — layout
+> note in §1). `text.masterplan` and `slides` are **legacy warn-tier**: valid,
+> but the validator warns and hosted builds default them OFF. New roles:
+> `figure.params` (`<name>.params.json` next to the figure — declares
+> interactive knobs: `{params: [{name, column?, min, max, step, default,
+> label?}], note?}`; values must exist in the figure's `data/` columns — the
+> consumer re-renders the chart from `figure.data` when the learner drags a
+> knob; the canonical SVG stays the static render), `code.exercise`
+> (`assets/exercises/<module>.md`) and `code.tests`
+> (`assets/exercises/tests/<module>_tests.py`) — see §7.
 
 ## 4. Drill bank (`drill_bank.json`)
 
@@ -147,7 +189,7 @@ Derived FROM the drill deck's cards (never re-authored from memory):
       "id": "D-M02-004",
       "module": "M02",
       "concept": "c02.1",
-      "type": "free_recall | mechanism_why | scenario | contrast | trap | number_meaning",
+      "type": "free_recall | mechanism_why | scenario | contrast | trap | number_meaning | code_review | sketch",
       "question": "the real performance stimulus, verbatim",
       "answer": {
         "thesis": "one-sentence answer spine",
@@ -157,6 +199,9 @@ Derived FROM the drill deck's cards (never re-authored from memory):
       },
       "trap": { "question": "the senior-examiner follow-up", "answer": "…" },
       "anchor": "assets/figures/attention.svg | null",
+      "attachment": { "kind": "code | sketch | figure_ref",
+                      "path": "indexed-asset path | null",
+                      "note": "one-line setup/instruction | null" },
       "time_budget_s": 90,
       "rubric": ["thesis-first", "number present", "caveat present",
                  "ends-on-mechanism", "≤ time budget"]
@@ -167,10 +212,21 @@ Derived FROM the drill deck's cards (never re-authored from memory):
 
 - **MUST** — every item's `module` and `concept` resolve; `type` in enum;
   question + answer non-empty; `time_budget_s` > 0.
+- **MUST** (v1.1) — a `code_review` item's `attachment.kind` is `"code"`: the
+  flawed snippet rides either inline (`attachment.path` null + `note` carries
+  the snippet reference) or as an indexed asset path; the answer's thesis is
+  the review verdict (bug + severity + fix), graded against the review rubric.
+  A `sketch` item's `attachment.kind` is `"sketch"` — the consumer opens a
+  blank/seeded canvas; grading is rubric-based (the coach/examiner), never
+  mechanical. An `attachment.path` MUST resolve to an indexed asset
+  (`figure_ref` ⇒ role `figure`/`figure.data`; `code` ⇒ role `code.exercise`).
 - **MUST NOT** — recognition-style items (yes/no, multiple choice, bare
   definitions) — the drill skills already ban these; the validator re-checks.
 - **SHOULD** — `rubric` mirrors the deck's fixed hostile rubric; the consumer's
   grader uses it verbatim.
+- **SHOULD** (v1.1) — question and answer text stay TTS-clean (no tables,
+  symbols normalized per the audio skill): the recall-quiz audio is compiled
+  from this bank (§6), so the bank is the single source.
 
 ## 5. CANON in the manifest
 
@@ -198,15 +254,34 @@ from MASTER_PLAN (append-only evolution across versions):
 - Quiz audio (`audio.quiz`) and daily-mix files are per-module; consumers
   recompiles daily mixes itself from the drill bank + learner state (a static
   pre-rendered daily mix is a SHOULD, not the mechanism).
+- **v1.1 — `audio.quiz` is re-derived, not authored:** compile it
+  mechanically from `drill_bank.json` (question verbatim → fixed 5–7 s
+  silence → compressed answer assembled from thesis/number/mechanism) —
+  `scripts/tts_quiz.py` does this with the same Kokoro stack; per-sentence
+  synthesis doubles as the transcript (sentence timings accumulate during
+  synthesis — exact, no forced alignment). Hand-authored quiz audio still
+  validates (warn), but the bank is the single source: "never author content
+  twice" made mechanical.
 
-## 7. Labs tiering
+## 7. Labs & exercises tiering
 
 - `tier: "client"` — runs in the learner's browser (Pyodide/WASM class).
   `deps[]` **MUST** be within the client allowlist (v1: `numpy`, `matplotlib`,
-  stdlib). Everything else ⇒ `tier: "sandbox"` (consumer-side runner; later
-  phase). The packaging skill assigns the tier; the validator checks the
-  allowlist.
+  stdlib; v1.1 exercises add `pytest` — pure Python, micropip-installable).
+  Everything else ⇒ `tier: "sandbox"` (consumer-side runner; later phase). The
+  packaging skill assigns the tier; the validator checks the allowlist.
 - `requirements.txt` is flattened and exact — it is the screening input.
+- **v1.1 — code exercises** (`assets/exercises/`): the statement md carries
+  task + starter code + hints + a *collapsed* solution (the labs convention);
+  `tests/<module>_tests.py` is the hidden battery; the manifest's
+  `exercises[]` declares `{module, concept, statement, tests, tier, deps[]}`.
+  The client tier grades **in the learner's browser** (Pyodide + pytest via
+  micropip — zero consumer-side compute); the sandbox tier waits for the
+  consumer-side runner, exactly like labs.
+- Tests must **pass on the reference solution before packaging** —
+  `scripts/exercises_qa.py` writes `verify/exercises.json` (`run_mode:
+  "real"`). A test battery that never ran is an unverified claim, exactly
+  like a CANON fact from memory.
 
 ## 8. Verify receipts
 
@@ -218,6 +293,9 @@ from MASTER_PLAN (append-only evolution across versions):
 - `verify/provenance.json` — CANON provenance gate output: every fact's
   provenance type (exec/src/user) and its checkable receipt. `src:` receipts
   live in `verify/provenance/<FID>.md` (url, fetch date, verbatim quote).
+- `verify/exercises.json` (v1.1) — exercises-QA receipt: every hidden test
+  battery passed against the reference solution; `run_mode` is `real` when the
+  harness actually executed the tests.
 - **SHOULD** — present for a *verified* badge; missing ⇒ package is still
   valid but ships unbadged. Consumers MAY re-run the coherence gate
   themselves at ingest (they ship the same script).
@@ -239,6 +317,13 @@ structure, not from `build_spec` prose: the exporter copies build_spec
 verbatim from the MASTER_PLAN and the validator warns when its layer claims
 drift from the shipped assets. A v1.1 SHOULD may let creators pin
 `build_spec.presets` overrides explicitly.
+
+v1.1 additions to the derivation set: **learner PDFs** are printed by the
+consumer from its own rendered HTML (never shipped); **`audio.quiz`** is
+compiled by the consumer (or the exporter's `tts_quiz.py`) from the drill
+bank; **`figure.params`** turns the figure data explorer into a
+slider-driven re-render; **`code.exercise`/`code.tests`** power an in-browser
+grader (client tier) whose attempts flow into the consumer's ledger.
 
 ## 10. Non-goals (v1)
 

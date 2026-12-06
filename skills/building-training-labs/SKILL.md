@@ -70,6 +70,30 @@ One `_llm.py`-style module per project: env loading, `chat()`, `embed()`, and
 offline. Design rule: *every experiment must have a mock mode*, or the material
 can't be verified without network and budget.
 
+## Code exercises (spec v1.1 — the graded sibling)
+
+Exercises are the labs family's **machine-graded** layer: statement + hidden
+test battery, graded in the learner's browser (Pyodide + pytest, client tier)
+or by a consumer-side runner (sandbox tier). They derive FROM chapters + labs
+(derived-from rule) — an exercise statement cites the lab section that teaches
+it, and its starter/failure case reuses lab code, never a new invention.
+
+    exercises/
+      M02_collections.md            # task, starter code, hints, collapsed solution
+      tests/M02_collections_tests.py
+      solutions/M02_collections_solution.py   # reference — workspace-side, NOT packaged
+      requirements.txt
+
+- Tests and solutions are stem-matched (`<stem>_tests.py` imports
+  `from <stem>_solution import …`).
+- The battery must **pass on the reference solution before packaging** —
+  `scripts/exercises_qa.py` writes `verify/exercises.json` (`run_mode: real`).
+- The packaged statement still carries a collapsed solution (the labs
+  convention); the *tests* are the learner's judge, the collapsed solution is
+  the study aid.
+- Break-on-purpose applies here too: one test case should encode the classic
+  wrong answer and reject it (assert the failure mode, not just the happy path).
+
 ## The QA harness (run before any lab ships)
 
 ```

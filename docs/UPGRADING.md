@@ -26,6 +26,22 @@ idempotent: already-fresh projects report `FRESH`.
 
 ## Convention changelog
 
+### spec v1.1 — material-role changes (2026-12, ADR-027)
+
+Role decisions decided with the material-role criteria (audience gate +
+six criteria; the platform repo carries the rationale in
+`docs/MATERIAL_ROLES.md`). **Nothing is required for existing projects** —
+all changes are additive; legacy roles warn, never reject.
+
+| Change | Migration |
+|---|---|
+| New roles: `code.exercise` + `code.tests` (+ `exercises[]` manifest array + `verify/exercises.json`), `figure.params` | author exercises under `exercises/` (statement + stem-matched hidden tests + reference solution); run `make exercises`; optionally add `<figure>.params.json` |
+| Drill bank: `attachment` field; new types `code_review` (flawed snippet from the chapter's failure modes) and `sketch` (whiteboard) | add attachments to new cards; existing banks validate unchanged |
+| `audio.quiz` is **compiled from the drill bank** (`scripts/tts_quiz.py`), not hand-authored | re-run `make quiz-audio` when the bank changes; hand-authored quiz audio still validates (warn) |
+| Text `pdf/` no longer packaged (platform derives print PDFs from rendered HTML) | delete nothing; the exporter stops collecting `pdf/` |
+| `00_MASTER_PLAN.md` and slide decks are legacy warn-tier (sources stay home; drills render natively from the bank) | the exporter excludes the master plan by default (`--include-masterplan` opts in); slide decks only build when the BUILD SPEC turns slides ON |
+| `make exercises` + `make quiz-audio` targets; scaffold carries `exercises/`, `scripts/exercises_qa.py`, `scripts/tts_quiz.py` | adopt via doctor (`.new` or refresh) |
+
 ### v1.1 (current) — CANON provenance gate
 
 | Change | Migration |

@@ -22,6 +22,8 @@ L3 DRILL      flashcards, mock performance, timers         → recall under pres
 L2 LABS       guided experiments, break-on-purpose         → application
 L1 CHAPTERS   long-form teaching sessions                  → understanding from zero
 L0 QUICKREF   compressed summaries, cheat sheet            → review after learning
++ EXERCISES   statement + hidden tests (spec v1.1)         → performance, machine-graded
+              (the labs family's graded sibling; derives from chapters + labs)
 ```
 
 **The failure this system prevents:** a cheat-sheet masquerading as a teacher.
@@ -79,9 +81,10 @@ row — never silently missing.
 |---|---|
 | Long-form chapters (L1) | **writing-teaching-chapters** |
 | FAFO labs (L2) | **building-training-labs** |
+| Code exercises (L2, spec v1.1) | **building-training-labs** (its exercises section; `scripts/exercises_qa.py` for the receipt) |
 | Figures/diagrams (L4) | **creating-training-figures** |
-| Slide decks (L3) | **building-training-slides** |
-| Audio + drill loop (L3) | **producing-training-audio** |
+| Slide decks (L3) | **building-training-slides** (optional/legacy — hosted builds default OFF) |
+| Audio + drill loop (L3) | **producing-training-audio** (quiz audio compiles from the drill bank) |
 | Drill deck + cheat sheet (L3) | **running-training-drills** |
 
 Use **scaffold.sh** (repo root) to bootstrap the project skeleton first:
@@ -92,7 +95,8 @@ QA harness, templates. Then fill layers with the sub-skills.
 generated *FROM* the upstream artifact plus the master plan's CANON/BUILD SPEC —
 never from the model's memory. Slides ← that module's chapter. Audio script ←
 chapter. Drill cards ← the chapter's retrieval-practice section. Figures ← real
-lab data. Chapters ← master plan. Downstream layers compress and re-author
+lab data. Exercises ← the chapter + the lab it extends (spec v1.1). Chapters ←
+master plan. Downstream layers compress and re-author
 natively; they never invent facts, terms, or numbers. New facts get appended to
 CANON (append-only) before anything builds on them.
 

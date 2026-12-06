@@ -45,7 +45,11 @@ layers, then package.
   "modules": [ { "id": "M01", "title": "…", "scope": "…", "depth": "framework",
                  "concepts": ["c01.1"] } ],
   "labs": [ { "module": "M02", "notebook": "assets/labs/M02.ipynb",
-              "tier": "client|sandbox", "deps": ["numpy"] } ]
+              "tier": "client|sandbox", "deps": ["numpy"] } ],
+  "exercises": [ { "module": "M02", "concept": "c02.1",
+                   "statement": "assets/exercises/M02_collections.md",
+                   "tests": "assets/exercises/tests/M02_collections_tests.py",
+                   "tier": "client", "deps": ["pytest"] } ]
 }
 ```
 
@@ -57,6 +61,11 @@ layers, then package.
   definition; it is the course page's contract.
 - `labs[].tier` — `client` only when deps ⊆ {numpy, matplotlib, stdlib};
   otherwise `sandbox` (validator enforces the allowlist).
+- `exercises[]` (spec v1.1) — same tier logic (`pytest` joins the client
+  allowlist). Statement md + hidden tests are mechanical assets; module/concept
+  are semantic. The test battery must have passed `scripts/exercises_qa.py`
+  (`verify/exercises.json`, `run_mode: real`) before you package — tests that
+  never ran are an unverified claim.
 - `diagnosis`/`build_spec` — copy from MASTER_PLAN; they drive a consumer's
   scenario re-planning.
 
@@ -96,13 +105,17 @@ items are banned here exactly as they are in the deck.
 
 | Packaged (derived, learner-facing) | Stays home (source/intermediate) |
 |---|---|
-| chapters + syllabus md, quickref md | TTS models, `.env`, venvs |
+| chapters + syllabus md, quickref md | **00_MASTER_PLAN.md (v1.1: sources stay home — the manifest carries its projections)** |
 | audio as Opus + transcript + chapters json | raw MP3/WAV, per-sentence intermediates |
-| figures SVG + data, deck PDFs | `slides/public/figs`, node_modules |
+| figures SVG + data (+ optional params.json) | figure PNG intermediates, `slides/public/figs`, node_modules |
 | built `.ipynb` + src + flattened deps | `__pycache__`, checkpoints |
+| exercise statement + hidden tests + flattened deps | exercise **reference solutions** (`exercises/solutions/` — the collapsed solution in the statement is the learner-facing one) |
 | drill_bank.json, verify receipts | drill CSV logs, scratch |
+| — | text PDFs (v1.1: platform-derived from rendered HTML) |
 
-The exporter enforces this split; don't fight it by hand-adding files.
+The exporter enforces this split; don't fight it by hand-adding files. Slide
+decks and the master plan are legacy warn-tier: they validate, but hosted
+builds don't ship them (`--include-masterplan` opts back in explicitly).
 
 ## Common mistakes
 
@@ -115,3 +128,6 @@ The exporter enforces this split; don't fight it by hand-adding files.
 | Inventing a concept graph from memory | Derive from the prioritization table + module scopes |
 | Packaging with unprovenanced CANON facts | `make coherence` runs the provenance gate first — fix the facts, not the package |
 | Exporting without QA receipts | Package ships unbadged; usually not what you want || Deck content differing from drill_bank.json | The bank is derived from the deck, one item per card, verbatim questions |
+| Packaging a test battery that never ran (v1.1) | `scripts/exercises_qa.py` first — `verify/exercises.json` or the package ships unbadged with a warning |
+| Hand-carrying 00_MASTER_PLAN.md or text PDFs into the package (v1.1) | Don't — the manifest carries the plan's projections; PDFs are platform-derived. Both warn; the exporter excludes them by default |
+| Re-authoring quiz audio from memory (v1.1) | Compile it from the bank: `scripts/tts_quiz.py` — verbatim by construction |

@@ -26,9 +26,9 @@ go deeper on demand. **Time:** <N days, ~X min/day>.
 | Depth mix | <Master + recorded / Framework / Skim-only, drill-first> | days + performance moment |
 | Chapters | <count> × ≤<W> words each | days, daily minutes (cap ≈ reading minutes × 200 wpm) |
 | Labs | <count> × ≤<min> each (≈ 30% of daily budget) | daily minutes |
-| Layers ON | <figures / slides / audio / labs / chapters / quickref> | format preferences |
+| Layers ON | <figures / slides / audio / labs / exercises / chapters / quickref> | format preferences |
 | Layers OFF — skip that skill | <...> | format preferences |
-| PDF exports | <on/off — learner-facing PDFs of syllabus/chapters/quickref/drills; `make pdf`> | reading preference (phone/print/no-terminal learners) |
+| PDF exports | <on/off — creator-side print convenience (`make pdf`); v1.1 packages do NOT carry text PDFs, the platform derives them from rendered HTML> | reading preference (phone/print/no-terminal learners) |
 | Drill intensity | <deck size, mock count, ritual length> | performance moment + days |
 | Story → module map | <S01→M03, ...> | evidence inventory |
 

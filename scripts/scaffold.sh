@@ -11,8 +11,9 @@ mkdir -p "$TARGET"
 cd "$TARGET"
 
 # Layer skeleton (L0-L4); verify/provenance holds src: receipts, verify/runs
-# holds measured outputs cited by exec: facts
-mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills scripts verify/provenance verify/runs
+# holds measured outputs cited by exec: facts. exercises/ carries the v1.1
+# auto-graded code-exercise layer (statement + hidden tests + reference solution)
+mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills exercises/{tests,solutions} scripts verify/provenance verify/runs
 
 # Templates
 cp "$SRC/templates/master-plan-starter.md" 00_MASTER_PLAN.md
@@ -20,6 +21,8 @@ cp "$SRC/templates/syllabus-starter.md" 01_SYLLABUS.md
 cp "$SRC/skills/writing-teaching-chapters/templates/chapter-skeleton.md" chapters/01_first_ch.md
 cp "$SRC/templates/Makefile" Makefile
 cp "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py" scripts/lab_qa.py
+cp "$SRC/scripts/exercises_qa.py" scripts/exercises_qa.py
+cp "$SRC/scripts/tts_quiz.py" scripts/tts_quiz.py
 cp "$SRC/scripts/coherence_check.sh" scripts/coherence_check.sh
 chmod +x scripts/coherence_check.sh
 cp "$SRC/scripts/provenance_check.py" scripts/provenance_check.py
@@ -157,15 +160,16 @@ Built with the [training-materials](https://github.com/ethanhanguyen/agent-teach
 - \`01_SYLLABUS.md\` — the day-by-day routing table (read → listen → do → drill)
 - \`chapters/\` — long-form teaching sessions (read first)
 - \`notebooks/\` — FAFO labs (run after reading; \`make notebooks\` to build)
+- \`exercises/\` — auto-graded code exercises (\`make exercises\`; statement + hidden tests + reference solution)
 - \`figures/\` — visual anchors (make_figures.py)
-- \`slides/\` — Slidev rehearsal decks
-- \`audio/\` — narrated lessons + recall quiz + drill loop
+- \`slides/\` — Slidev rehearsal decks (optional — hosted builds default OFF)
+- \`audio/\` — narrated lessons + recall quiz (compiled from the drill bank) + drill loop
 - \`drills/\` — drill deck + cheat sheet
 
 ## Quick start
 \`\`\`bash
 uv sync && uv run --with jupyterlab jupyter lab   # labs
-make notebooks figures qa coherence pdf           # build + verify + export PDFs
+make notebooks figures exercises qa coherence pdf # build + verify + export PDFs
 \`\`\`
 Fill \`00_MASTER_PLAN.md\` first — it is the contract. The syllabus routes you
 through everything else, day by day.
@@ -179,6 +183,8 @@ python3 - "$TARGET/skills.lock" "$GIT_SHA" \
   "scripts/provenance_check.py:$(sha "$SRC/scripts/provenance_check.py")" \
   "scripts/export_pdf.sh:$(sha "$SRC/scripts/export_pdf.sh")" \
   "scripts/lab_qa.py:$(sha "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py")" \
+  "scripts/exercises_qa.py:$(sha "$SRC/scripts/exercises_qa.py")" \
+  "scripts/tts_quiz.py:$(sha "$SRC/scripts/tts_quiz.py")" \
   "PITFALLS.md:$(sha "$SRC/skills/creating-training-materials/references/PITFALLS.md")" \
   "Makefile:$(sha "$SRC/templates/Makefile")" <<'PYEOF'
 import json, sys, datetime

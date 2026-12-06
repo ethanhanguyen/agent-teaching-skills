@@ -27,17 +27,18 @@ import tarfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-SPEC_VERSION = "1.0"
+SPEC_VERSION = "1.1"
 OPUS_BITRATE = "32k"
 AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".flac"}
 
 ROLE_RULES = [  # (path-prefix under assets/, role)
-    ("assets/text/00_MASTER_PLAN.md", "text.masterplan"),
+    ("assets/text/00_MASTER_PLAN.md", "text.masterplan"),  # legacy: not collected by default
     ("assets/text/01_SYLLABUS.md", "text.syllabus"),
     ("assets/text/chapters/", "text.chapter"),
     ("assets/text/quickref/", "text.quickref"),
     ("assets/text/practice/", "text.practice"),
-    ("assets/pdf/", "pdf"),
+    ("assets/exercises/tests/", "code.tests"),
+    ("assets/exercises/", "code.exercise"),
     ("assets/figures/data/", "figure.data"),
     ("assets/figures/", "figure"),
     ("assets/slides/", "slides"),
@@ -139,22 +140,24 @@ def parse_master_plan(path: Path) -> dict:
 
 
 # ---------------------------------------------------------------- collection
-def collect(project: Path) -> dict[str, list[Path]]:
+def collect(project: Path, include_masterplan: bool = False) -> dict[str, list[Path]]:
     """Project-relative file groups by layer convention."""
     g: dict[str, list[Path]] = {"masterplan": [], "syllabus": [], "chapters": [],
                                 "quickref": [], "pdf": [], "figures": [], "figdata": [],
+                                "figparams": [], "exercises": [], "exercisetests": [],
                                 "slides": [], "audio": [], "transcripts": [],
                                 "chaptermeta": [], "labs": [], "labsrc": [],
                                 "drills": [], "practice": [], "verify": []}
-    if (project / "00_MASTER_PLAN.md").exists():
+    # v1.1 (ADR-027): the master plan is a creator-side source — the manifest
+    # already carries its projections (diagnosis/build_spec/canon). Opt-in only.
+    if include_masterplan and (project / "00_MASTER_PLAN.md").exists():
         g["masterplan"].append(project / "00_MASTER_PLAN.md")
     if (project / "01_SYLLABUS.md").exists():
         g["syllabus"].append(project / "01_SYLLABUS.md")
     if (project / "chapters").exists():
         g["chapters"] = sorted((project / "chapters").glob("*.md"))
     g["quickref"] = [p for p in sorted(project.glob("0[2-9]*.md")) if p.is_file()]
-    if (project / "pdf").exists():
-        g["pdf"] = sorted((project / "pdf").glob("*.pdf"))
+    # v1.1: text PDFs are platform-derived from rendered HTML — not collected.
     if (project / "figures").exists():
         svgs = sorted((project / "figures").glob("*.svg"))
         g["figures"] = svgs or sorted((project / "figures").glob("*.png"))
@@ -162,11 +165,19 @@ def collect(project: Path) -> dict[str, list[Path]]:
             g["figures"] += sorted((project / "figures").glob("*.png"))  # png fallback rides along
         if (project / "figures" / "data").exists():
             g["figdata"] = sorted((project / "figures" / "data").iterdir())
+        g["figparams"] = sorted((project / "figures").glob("*.params.json"))
     if (project / "slides" / "pdf").exists():
         g["slides"] = sorted((project / "slides" / "pdf").glob("*.pdf"))
+    if (project / "exercises").exists():
+        g["exercises"] = sorted((project / "exercises").glob("*.md"))
+        if (project / "exercises" / "tests").exists():
+            g["exercisetests"] = sorted((project / "exercises" / "tests").glob("*.py"))
     if (project / "audio").exists():
-        for d in ("mp3", "."):
-            g["audio"] += sorted((project / "audio" / d).glob("*.mp3")) if d == "mp3" else []
+        # built audio lives in audio/mp3/ by convention (gitignored); wav/opus
+        # from TTS tools (tts_quiz.py) are collected alongside mp3s — the
+        # transcoder normalizes everything to Opus
+        for ext in ("*.mp3", "*.wav", "*.opus"):
+            g["audio"] += sorted((project / "audio" / "mp3").glob(ext))
         for p in sorted((project / "audio").rglob("*")):
             if p.suffix == ".json":
                 stem = p.name
@@ -192,6 +203,9 @@ def collect(project: Path) -> dict[str, list[Path]]:
     for cand in ("verify/lab_qa.json", "lab_qa.json"):
         if (project / cand).exists():
             g["verify"].append(project / cand)
+    for cand in ("verify/exercises.json", "exercises_qa.json"):
+        if (project / cand).exists():
+            g["verify"].append(project / cand)
     for cand in ("verify/provenance.json", "provenance.json"):
         if (project / cand).exists():
             g["verify"].append(project / cand)
@@ -205,8 +219,11 @@ def copy_into(pkg: Path, groups: dict[str, list[Path]], project: Path) -> None:
     dest_map = [("masterplan", "assets/text"), ("syllabus", "assets/text"),
                 ("chapters", "assets/text/chapters"), ("quickref", "assets/text/quickref"),
                 ("practice", "assets/text/practice"),
-                ("pdf", "assets/pdf"), ("figures", "assets/figures"),
-                ("figdata", "assets/figures/data"), ("slides", "assets/slides"),
+                ("figures", "assets/figures"),
+                ("figdata", "assets/figures/data"), ("figparams", "assets/figures"),
+                ("exercises", "assets/exercises"),
+                ("exercisetests", "assets/exercises/tests"),
+                ("slides", "assets/slides"),
                 ("labs", "assets/labs"), ("labsrc", "assets/labs/src"),
                 ("drills", "assets/drills"), ("verify", "verify")]
     for key, dst in dest_map:
@@ -261,6 +278,8 @@ def role_for(rel: str) -> str:
         if re.search(r"quiz|mix|recall", name, re.I):
             return "audio.quiz"
         return "audio.lesson"
+    if Path(rel).name.endswith(".params.json"):
+        return "figure.params"
     for prefix, role in ROLE_RULES:
         if rel.startswith(prefix):
             return role
@@ -294,6 +313,9 @@ def main() -> int:
     ap.add_argument("project", type=Path)
     ap.add_argument("--no-bundle", action="store_true")
     ap.add_argument("--keep-mp3", action="store_true", help="(reserved) copy mp3s alongside opus")
+    ap.add_argument("--include-masterplan", action="store_true",
+                    help="v1.1: ship 00_MASTER_PLAN.md anyway (legacy warn-tier — "
+                    "the manifest already carries its projections; sources stay home)")
     args = ap.parse_args()
     project = args.project.resolve()
     if not project.exists():
@@ -312,7 +334,7 @@ def main() -> int:
                                "keystone": parsed.get("keystone")},
                     "creator": {"name": None, "handle": None, "contact": None},
                     "license": None,
-                    "concepts": [], "modules": [], "labs": []}
+                    "concepts": [], "modules": [], "labs": [], "exercises": []}
         src_path.write_text(json.dumps(skeleton, indent=2) + "\n", encoding="utf-8")
         print("No manifest.src.json at project root — generated a skeleton from MASTER_PLAN.")
         print("Fill it (see skills/packaging-training-package), then re-run.")
@@ -328,8 +350,9 @@ def main() -> int:
     if pkg.exists():
         shutil.rmtree(pkg)
     (pkg / "assets").mkdir(parents=True)
-    copy_into(pkg, collect(project), project)
-    notes = transcode_audio(pkg, collect(project), project, args.keep_mp3)
+    groups = collect(project, include_masterplan=args.include_masterplan)
+    copy_into(pkg, groups, project)
+    notes = transcode_audio(pkg, groups, project, args.keep_mp3)
 
     # labs need a flattened requirements.txt (tier-screening input)
     pyproject = project / "pyproject.toml"
@@ -344,6 +367,18 @@ def main() -> int:
         if deps:
             (pkg / "assets/labs/requirements.txt").write_text("\n".join(deps) + "\n",
                                                               encoding="utf-8")
+
+    # exercises need the same screening input; pytest rides along (client grader)
+    if (pkg / "assets/exercises").exists():
+        ex_deps = ["pytest"]
+        if pyproject.exists():
+            block = re.search(r"dependencies\s*=\s*\[([^\]]*)\]",
+                              pyproject.read_text(encoding="utf-8"), re.S)
+            if block:
+                ex_deps += [re.split(r"[<>=;~!\s]", q)[0]
+                            for q in re.findall(r'"([^"]*)"', block.group(1)) if q.strip()]
+        (pkg / "assets/exercises/requirements.txt").write_text(
+            "\n".join(dict.fromkeys(ex_deps)) + "\n", encoding="utf-8")
 
     course = dict(src["course"])
     course.setdefault("version", 1)
@@ -385,6 +420,7 @@ def main() -> int:
         "drills": next(({"path": a["path"], "sha256": a["sha256"]}
                         for a in assets if a["role"] == "drills.bank"), None),
         "labs": src.get("labs", []),
+        "exercises": src.get("exercises", []),
         "practice": src.get("practice", []),
         "assets": assets,
         "verify": src.get("verify") or {},

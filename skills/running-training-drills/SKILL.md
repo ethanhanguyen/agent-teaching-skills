@@ -37,6 +37,28 @@ Plus per card: an **anchor** — the figure/memory-image the answer hangs on.
 The deck has **three renderings of the same cards** — never author content
 twice: slides (v-click reveal), this md, and the **audio recall quiz**
 (question → 5–7 s silence → compressed answer; see producing-training-audio).
+Spec v1.1: the quiz is *compiled from `drill_bank.json`* (`scripts/tts_quiz.py`)
+— keep question/answer text TTS-clean (no tables; normalize symbols; the bank
+is the single source).
+
+## Attachment drills (spec v1.1 — performance variants)
+
+Two card types carry an `attachment` and probe a *performance* muscle the
+spoken deck can't:
+
+- **`code_review`** — the attachment is a flawed snippet; the learner reviews
+  it. The snippet comes **from the chapter's failure-modes section** (real bug
+  classes, never synthetic gibberish); the answer's thesis is the review
+  verdict: bug named + severity + the fix — graded against the review rubric.
+  The trap is the "but it works on my machine" defense.
+- **`sketch`** — the attachment is a blank/seeded canvas pointer (whiteboard
+  drill); the learner draws the architecture/flow, the coach grades against a
+  rubric. Design questions stop being verbal-only.
+
+Rules: `attachment.kind` ∈ `code | sketch | figure_ref`; an `attachment.path`
+must resolve to an indexed package asset (`figure_ref` ⇒ figure role, `code`
+⇒ `code.exercise`); `code_review`/`sketch` items REQUIRE an attachment.
+Time budgets stay honest — a review card gets the time a real review takes.
 
 ## The night-before artifact
 

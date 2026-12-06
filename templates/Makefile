@@ -4,14 +4,18 @@
 PY ?= uv run --quiet python
 UV_PY := uv run --quiet
 
-.PHONY: notebooks figures audio slides-pdf pdf qa coherence provenance package clean help
+.PHONY: notebooks exercises figures audio quiz-audio slides-pdf pdf qa coherence provenance package clean help
 
 help:
 	@echo "make notebooks   - build .ipynb from notebooks/src/*.py"
+	@echo "make exercises   - run hidden test batteries on reference solutions (exercises_qa.py)"
 	@echo "make figures     - generate all figures from experiment code"
 	@echo "make audio       - regenerate all MP3s from audio/scripts/"
+	@echo "make quiz-audio  - compile the recall quiz from drills/drill_bank.json (tts_quiz.py)"
 	@echo "make slides-pdf  - export all decks to slides/pdf/"
 	@echo "make pdf         - export chapters/syllabus/quickref/drills to pdf/ (needs Chrome)"
+	@echo "                   (creator-side convenience only — v1.1 packages do NOT"
+	@echo "                    carry text PDFs; the platform derives them from HTML)"
 	@echo "make qa          - compile all notebook cells + stub-run labs"
 	@echo "make provenance  - check every CANON fact has typed provenance (truth gate)"
 	@echo "make coherence   - check layers against MASTER_PLAN CANON (drift gate; runs provenance first)"
@@ -20,6 +24,9 @@ help:
 
 notebooks:
 	cd notebooks && $(PY) build_notebooks.py
+
+exercises:
+	$(UV_PY) --with pytest python scripts/exercises_qa.py exercises
 
 figures:
 	cd figures/src && $(UV_PY) --with matplotlib --with numpy --with requests python make_figures.py
@@ -33,6 +40,13 @@ audio:
 	done; wait
 	cd audio && uv run --quiet --with kokoro-onnx --with soundfile --with espeakng-loader \
 	  --with phonemizer-fork python make_dialogue.py
+
+# v1.1: the recall quiz is COMPILED from the drill bank — never hand-authored
+# (spec §6). Runs after the bank exists; the exporter transcodes wav → Opus.
+quiz-audio:
+	$(UV_PY) --with kokoro-onnx --with soundfile --with espeakng-loader \
+	  --with phonemizer-fork python scripts/tts_quiz.py . \
+	  --voice $${QUIZ_VOICE:-af_heart}
 
 slides-pdf:
 	cd slides && for f in 0*.md; do \

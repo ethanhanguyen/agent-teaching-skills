@@ -88,14 +88,21 @@ audio file, same stem.
 
 ## The recall quiz (retrieval practice, audible)
 
-Built FROM the drill deck — its layer-1 questions verbatim, never re-authored
-(see running-training-drills). Format per item:
+Built FROM the drill bank — spec v1.1 makes this mechanical: the quiz audio is
+**compiled from `drill_bank.json`**, never hand-authored (the bank is the
+single source; drift is impossible by construction). `scripts/tts_quiz.py`
+does the compile: question verbatim → fixed 5–7 s silence → compressed answer
+assembled from the item's `answer` fields (thesis + number + mechanism):
 
 ```
 question verbatim → 5–7 s silence → compressed answer (~30–45 s:
 thesis + one number + ends on mechanism) → next
 ```
 
+- **Per-sentence synthesis doubles as the transcript** — sentence timings
+  accumulate during synthesis, so `audio/<stem>.transcript.json` is exact with
+  no forced-alignment step; the per-question offsets land in
+  `audio/<stem>.chapters.json` as scrub landmarks.
 - **TTS can't make silence** — insert it as zeros during the same per-sentence
   gap assembly you already do. Fixed, even gaps; the learner times their recall
   against them.
@@ -122,6 +129,7 @@ thesis + one number + ends on mechanism) → next
 |---|---|---|
 | Quality | **Kokoro** via `kokoro-onnx` + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | 310 MB ONNX model; near-commercial voice; multiple voices |
 | Fallback | Piper (`piper-tts`) → macOS `say` premium voices | Piper = fast/robotic; `say` = decent, zero-install |
+| Hosted/cloud builds | same Kokoro ONNX on CPU containers (~3× real-time; RTF ≈ 0.3 measured) | no GPU needed for narration-scale audio; the container needs the `espeak-ng` system library (phonemizer dep); LLM-authored scripts stay workspace-side, synthesis is a compile step |
 | STT | `whisper.cpp` (`whisper-cli` + ggml model) | local, free, fast on Apple Silicon |
 | Glue | `ffmpeg` / `ffprobe` | durations, decode checks, mp3 conversion |
 

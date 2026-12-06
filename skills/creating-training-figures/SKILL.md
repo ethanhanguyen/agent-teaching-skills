@@ -43,6 +43,27 @@ One script (`make_figures.py`) generates ALL figures:
 | Mock dashboard | metric sets | each panel = one incident it catches |
 | Flowchart/state diagram (Mermaid) | pipelines, loops, decision trees | inline in md; `{scale: 0.5}` default |
 
+## Interactive knobs (optional — spec v1.1 `figure.params`)
+
+A figure whose mechanism rewards exploration MAY ship a `<name>.params.json`
+next to it (same stem as the SVG): the consumer's data explorer re-renders the
+chart from the figure's `data/` columns when the learner drags a knob — the
+brilliant-lesson effect, with zero new asset generation.
+
+```json
+{ "params": [
+    { "name": "chunk size", "column": "chunk_size", "min": 64, "max": 2048,
+      "step": 64, "default": 512, "label": "tokens per chunk" }
+  ],
+  "note": "drag to watch recall degrade as windows cut the answer sentence" }
+```
+
+Rules: `column` values MUST exist in the figure's `data/` file (the validator
+won't check semantics — the data explorer will fail loudly, so check by hand);
+params are a **derivative of the same data** — never new data, never a second
+experiment; the canonical static SVG stays the drill anchor and the killer
+figure. One or two knobs per figure — a dashboard is not a teaching figure.
+
 ## The killer-figure rule
 
 Each module gets **one figure that shows the failure** — not the happy path.

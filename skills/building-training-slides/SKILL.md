@@ -11,6 +11,13 @@ Training slides are a **rehearsal instrument**, not a summary. Core principle:
 **v-click drills** — reveal the question, let the learner commit an answer out
 loud, then reveal the strong answer. Active recall built into the medium.
 
+> **Spec v1.1 status: optional/legacy.** Slides carry no learner muscle —
+> consumers render drill decks natively from the drill bank (the package spec
+> non-goal stands: no slide SPA ships). Hosted builds (the platform's Track A
+> wizard) default this layer OFF; local skills builds keep it as a creator
+> rehearsal artifact. Skip this skill entirely unless the BUILD SPEC turns
+> slides ON.
+
 Engine: **Slidev** (MIT, markdown = source of truth, Mermaid built in,
 presenter mode, PDF/PNG export). Methodology context:
 Full methodology: see the **creating-training-materials** skill (principle 8 — native authoring).
