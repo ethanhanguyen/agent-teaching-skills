@@ -14,6 +14,29 @@
 > repo's `docs/MATERIAL_ROLES.md`, ADR-027). v1.0 packages stay valid; new
 > roles are optional.
 
+## 0. Compatibility & openness (normative for consumers)
+
+- **Versioning.** `spec_version` is `major.minor`. Within a major, every
+  minor MUST be accepted: minors are additive (new optional roles, new
+  optional manifest fields, new drill types). A consumer that does not know
+  a newer minor's vocabulary degrades gracefully (below) and says so. A
+  major bump (a breaking shape change) is the only coordinated event.
+- **Open-world vocabulary.** A consumer that encounters a role, drill type,
+  or attachment kind it does not know MUST NOT reject the package. Unknown
+  roles ride as raw content-addressed blobs (they are indexed and
+  hash-verified like every asset — integrity is orthogonal to vocabulary);
+  unknown drill types render as generic recall cards; graders skip what
+  they cannot grade. Known-but-violated relationships (a `code` attachment
+  pointing at an asset whose known role is not `code.exercise`) remain
+  errors.
+- **Integrity never relaxes.** Hash/size mismatches, unindexed files, path
+  traversal, and dangling references (modules ↔ concepts, drills →
+  module/concept, manifest pointers → asset index) reject at every version.
+- **Deprecation ladder.** Roles retire active → deprecated (warn, still
+  served) → removed (no longer emitted; validators warn, never reject, on
+  legacy packages that carry them). `pdf`, `text.masterplan`, and `slides`
+  followed this ladder in v1.1.
+
 Design goals, in order:
 
 1. **Learner never downloads the course** — the manifest is fetched first
@@ -123,7 +146,7 @@ Top level:
 
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| `spec_version` | string | MUST | `"1.0"` or `"1.1"` |
+| `spec_version` | string | MUST | `major.minor` (§0): `"1.0"`, `"1.1"`, … — any `1.*` is acceptable to a consumer; minors are additive |
 | `package_id` | string | MUST | `sha256:` + sha256 of the canonical manifest body — `json.dumps(<manifest minus package_id>, sort_keys=True)` (default separators), set by the exporter last. Consumers re-derive it and reject a mismatch; never hand-edit `manifest.json` |
 | `created_at` | string | MUST | ISO 8601 UTC |
 | `creator` | object | MUST | `{name, handle, contact}` — all three MAY be placeholders in v1 |

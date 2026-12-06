@@ -17,7 +17,8 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-SPEC_VERSIONS = {"1.0", "1.1"}
+SPEC_MAJOR = 1
+KNOWN_MAX_MINOR = 1  # highest minor this validator's vocabulary knows
 ROLES = {"text.masterplan", "text.syllabus", "text.chapter", "text.quickref",
          "text.practice",
          "pdf", "figure", "figure.params", "figure.data", "slides",
@@ -76,9 +77,23 @@ def load(pkg_root: Path) -> tuple[Path, dict]:
 
 
 def validate(pkg_root: Path, m: dict) -> None:
-    if m.get("spec_version") not in SPEC_VERSIONS:
-        err(f"unsupported spec_version: {m.get('spec_version')!r}")
+    # --- spec_version gate (spec §0): major.minor — any minor of the same
+    # major is accepted (minors are additive); unknown newer vocabulary
+    # degrades gracefully; a major bump is the only coordinated event.
+    ver = m.get("spec_version")
+    if not isinstance(ver, str) or not re.fullmatch(r"\d+\.\d+", ver or ""):
+        err(f"unsupported spec_version: {ver!r}")
         return
+    major, minor = (int(p) for p in ver.split("."))
+    if major != SPEC_MAJOR:
+        err(f"unsupported spec_version: {ver!r} — this consumer accepts "
+            f"major {SPEC_MAJOR}; a major bump is a coordinated consumer "
+            "upgrade, not a package defect")
+        return
+    if minor > KNOWN_MAX_MINOR:
+        warn(f"spec_version {ver} is newer than this consumer's vocabulary "
+             f"(knows {SPEC_MAJOR}.{KNOWN_MAX_MINOR}) — unknown roles/types "
+             "degrade gracefully (spec §0)")
 
     # --- course identity
     course = m.get("course") or {}
@@ -123,7 +138,11 @@ def validate(pkg_root: Path, m: dict) -> None:
         if a.get("bytes") != p.stat().st_size:
             err(f"size mismatch: {rel}")
         if a.get("role") not in ROLES:
-            err(f"unknown role {a.get('role')!r} for {rel}")
+            # open-world (spec §0): unknown vocabulary degrades, integrity
+            # does not — the asset is indexed + hash-verified like any other
+            warn(f"unknown role {a.get('role')!r} for {rel} — stored and "
+                 "served as raw content; consumers that know the role will "
+                 "light it up")
         elif a.get("role") in LEGACY_ROLES:
             warn(f"legacy role {a.get('role')!r} for {rel} — "
                  f"{LEGACY_ROLES[a.get('role')]}")
@@ -203,7 +222,8 @@ def validate(pkg_root: Path, m: dict) -> None:
                 if it.get("concept") and concepts and it.get("concept") not in con_ids:
                     err(f"{tag}: unknown concept {it.get('concept')!r}")
                 if it.get("type") not in DRILL_TYPES:
-                    err(f"{tag}: bad type {it.get('type')!r}")
+                    warn(f"{tag}: unknown drill type {it.get('type')!r} — "
+                         "served as a generic recall card (open-world)")
                 if not (it.get("question") or "").strip():
                     err(f"{tag}: empty question")
                 ans = it.get("answer") or {}
@@ -220,9 +240,12 @@ def validate(pkg_root: Path, m: dict) -> None:
                     err(f"{tag}: recognition-style question banned")
                 att = it.get("attachment")
                 if att is not None:
-                    if not isinstance(att, dict) or att.get("kind") not in ATTACHMENT_KINDS:
-                        err(f"{tag}: attachment.kind must be one of "
-                            f"{sorted(ATTACHMENT_KINDS)}")
+                    if not isinstance(att, dict):
+                        warn(f"{tag}: attachment is not an object — ignored "
+                             "(open-world)")
+                    elif att.get("kind") not in ATTACHMENT_KINDS:
+                        warn(f"{tag}: unknown attachment kind "
+                             f"{att.get('kind')!r} — served raw (open-world)")
                     else:
                         apath = att.get("path")
                         if apath:
@@ -230,12 +253,18 @@ def validate(pkg_root: Path, m: dict) -> None:
                                 err(f"{tag}: attachment path not in asset index: {apath!r}")
                             else:
                                 arole = indexed[apath].get("role")
-                                ok_role = ({"figure_ref": ("figure", "figure.data"),
-                                            "code": ("code.exercise",),
-                                            "sketch": ("figure",)}.get(att["kind"]) or ())
-                                if arole not in ok_role:
-                                    err(f"{tag}: attachment kind {att['kind']!r} "
-                                        f"needs role in {ok_role}, got {arole!r}")
+                                if arole not in ROLES:
+                                    warn(f"{tag}: attachment path {apath!r} "
+                                         f"has unknown role {arole!r} — the "
+                                         "kind→role contract cannot be "
+                                         "verified (open-world)")
+                                else:
+                                    ok_role = ({"figure_ref": ("figure", "figure.data"),
+                                                "code": ("code.exercise",),
+                                                "sketch": ("figure",)}.get(att["kind"]) or ())
+                                    if arole not in ok_role:
+                                        err(f"{tag}: attachment kind {att['kind']!r} "
+                                            f"needs role in {ok_role}, got {arole!r}")
                         elif att.get("kind") in ("code", "sketch") and not (att.get("note") or "").strip():
                             err(f"{tag}: {att['kind']} attachment needs a path "
                                 "or a note (inline content pointer)")
@@ -265,7 +294,6 @@ def validate(pkg_root: Path, m: dict) -> None:
             warn("labs present but assets/labs/requirements.txt missing")
 
     # --- code exercises (spec v1.1, ADR-027)
-    ex_assets = {a["path"]: a for a in assets if a.get("role") == "code.exercise"}
     for ex in m.get("exercises") or []:
         tag = f"exercise {ex.get('statement', '?')}"
         if ex.get("module") not in mod_ids:
@@ -277,15 +305,25 @@ def validate(pkg_root: Path, m: dict) -> None:
             err(f"{tag}: missing statement path")
         elif stmt not in indexed:
             err(f"{tag}: statement path not in asset index: {stmt!r}")
-        elif ex_assets.get(stmt) is None and indexed[stmt].get("role") != "code.exercise":
-            err(f"{tag}: statement {stmt!r} must carry role code.exercise")
+        else:
+            srole = indexed[stmt].get("role")
+            if srole not in ROLES:
+                warn(f"{tag}: statement {stmt!r} has unknown role {srole!r} "
+                     "— expected code.exercise (open-world)")
+            elif srole != "code.exercise":
+                err(f"{tag}: statement {stmt!r} must carry role code.exercise")
         tests = ex.get("tests")
         if not tests:
             err(f"{tag}: missing tests path")
         elif tests not in indexed:
             err(f"{tag}: tests path not in asset index: {tests!r}")
-        elif indexed[tests].get("role") != "code.tests":
-            err(f"{tag}: tests {tests!r} must carry role code.tests")
+        else:
+            trole = indexed[tests].get("role")
+            if trole not in ROLES:
+                warn(f"{tag}: tests {tests!r} has unknown role {trole!r} "
+                     "— expected code.tests (open-world)")
+            elif trole != "code.tests":
+                err(f"{tag}: tests {tests!r} must carry role code.tests")
         tier = ex.get("tier")
         if tier not in ("client", "sandbox"):
             err(f"{tag}: bad tier {tier!r}")
@@ -321,8 +359,13 @@ def validate(pkg_root: Path, m: dict) -> None:
             err(f"practice entry missing path: {p}")
         elif rel not in indexed:
             err(f"practice path not in asset index: {rel}")
-        elif indexed[rel].get("role") != "text.practice":
-            err(f"practice {rel!r} must carry role text.practice")
+        else:
+            prole = indexed[rel].get("role")
+            if prole not in ROLES:
+                warn(f"practice {rel!r} has unknown role {prole!r} — "
+                     "expected text.practice (open-world)")
+            elif prole != "text.practice":
+                err(f"practice {rel!r} must carry role text.practice")
         if not p.get("title"):
             err(f"practice entry missing title: {p}")
 
