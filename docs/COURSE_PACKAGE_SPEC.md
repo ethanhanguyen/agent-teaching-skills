@@ -119,7 +119,7 @@ Top level:
 | Field | Type | Req | Notes |
 |---|---|---|---|
 | `spec_version` | string | MUST | `"1.0"` or `"1.1"` |
-| `package_id` | string | MUST | `sha256` over the canonical manifest body (set by exporter) |
+| `package_id` | string | MUST | `sha256:` + sha256 of the canonical manifest body — `json.dumps(<manifest minus package_id>, sort_keys=True)` (default separators), set by the exporter last. Consumers re-derive it and reject a mismatch; never hand-edit `manifest.json` |
 | `created_at` | string | MUST | ISO 8601 UTC |
 | `creator` | object | MUST | `{name, handle, contact}` — all three MAY be placeholders in v1 |
 | `license` | string | MUST | SPDX id (`MIT`, `CC-BY-4.0`, `CC-BY-SA-4.0`, …) or `custom:<ref>` |

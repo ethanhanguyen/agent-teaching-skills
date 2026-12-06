@@ -330,9 +330,13 @@ def validate(pkg_root: Path, m: dict) -> None:
         "practice sheets": "text.practice",
     }
     roles_present = {a.get("role") for a in assets}
+    layers = (m.get("build_spec") or {}).get("layers") or ""
+    if isinstance(layers, dict):
+        warn("build_spec.layers is a dict — canonical form is the string "
+             "'chapters ON, audio OFF, …' (the exporter normalizes)")
+        layers = ", ".join(f"{k} {str(v).upper()}" for k, v in layers.items())
     for layer, state in re.findall(r"([a-z][a-z -]*?)\s+(ON|OFF)\b",
-                                   (m.get("build_spec") or {}).get("layers") or "",
-                                   re.IGNORECASE):
+                                   layers, re.IGNORECASE):
         layer = layer.strip().lower()
         role = _LAYER_ROLE.get(layer)
         if role is None:

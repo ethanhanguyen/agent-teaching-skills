@@ -34,7 +34,7 @@ if [[ -z "${PLAN}" || ! -f "$PLAN" ]]; then
 fi
 
 # --- extract the CANON block (## CANON ... until next '## ') -------------------
-CANON="$(awk '/^## CANON/{f=1;next} f && /^## /{f=0} f' "$PLAN")"
+CANON="$(awk '/^## CANON/{f=1;next} /^## [0-9]+\. CANON/{f=1;next} f && /^## /{f=0} f' "$PLAN")"
 if [[ -z "${CANON// /}" ]]; then
   echo "FAIL: $PLAN has no '## CANON' section — fill it before building layers."
   echo "      (CANON = keystone + glossary + numbers + story bank + module IDs)"
@@ -86,12 +86,16 @@ fi
 # --- 2. number drift across layers ----------------------------------------------
 # token = integer/decimal + optional unit, e.g. 50ms, 2x, 85%, 3.5k, 120s
 # Emit "<token> <file>" pairs for tokens NOT whitelisted in the CANON text.
-NUMRE='[0-9]+(\.[0-9]+)?(ms|x|%|k|KB|MB|GB|s|pts?)'
+# Matching normalizes spacing: CANON writes "42.6 s", artifacts write "42.6s" —
+# same fact, so compare against a space-stripped CANON too.
+NUMRE='[0-9]+(\.[0-9]+)?(ms|x(?![a-z])|%|k|KB|MB|GB|s|pts?)'
+CANON_NOSP="$(echo "$CANON" | tr -d ' ')"
 for f in "${FILES[@]}"; do
   # shellcheck disable=SC2086
   grep -oE "$NUMRE" "$f" 2>/dev/null | sort -u | while IFS= read -r tok; do
     [[ -z "$tok" ]] && continue
-    grep -qF "$tok" <<< "$CANON" || printf '%s %s\n' "$tok" "$f"
+    grep -qF "$tok" <<< "$CANON" || grep -qF "$tok" <<< "$CANON_NOSP" \
+      || printf '%s %s\n' "$tok" "$f"
   done
 done > "$PAIRS"
 # same non-canon token in 2+ distinct files → one fact, stated differently per layer

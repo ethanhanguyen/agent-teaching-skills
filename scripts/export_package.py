@@ -297,6 +297,25 @@ def module_of(rel: str, modules: list[dict]) -> str | None:
     return None
 
 
+_LAYER_ORDER = ("chapters", "labs", "figures", "slides", "audio", "drills")
+
+
+def _build_spec_field(spec: dict | None) -> dict | None:
+    """build_spec verbatim, except layers: the canonical form is the string
+    'chapters ON, audio OFF, …' (spec §2; the authoring wizard's dict is
+    serialized) — the platform validator's drift check regexes that string."""
+    if not spec:
+        return None
+    spec = dict(spec)
+    layers = spec.get("layers")
+    if isinstance(layers, dict):
+        def state(name: str) -> str:
+            v = layers.get(name, name in ("chapters", "drills"))
+            return "ON" if str(v).lower() in ("on", "true") else "OFF"
+        spec["layers"] = ", ".join(f"{name} {state(name)}" for name in _LAYER_ORDER)
+    return spec
+
+
 def build_assets_index(pkg: Path, modules: list[dict]) -> list[dict]:
     index = []
     for p in sorted(pkg.rglob("*")):
@@ -354,7 +373,9 @@ def main() -> int:
     copy_into(pkg, groups, project)
     notes = transcode_audio(pkg, groups, project, args.keep_mp3)
 
-    # labs need a flattened requirements.txt (tier-screening input)
+    # labs need a flattened requirements.txt (tier-screening input) — written
+    # whenever labs ship, empty-and-labeled for stdlib-only labs (an absent
+    # file reads as "creator forgot it", not "no deps")
     pyproject = project / "pyproject.toml"
     if (pkg / "assets/labs").exists() and any((pkg / "assets/labs").glob("*.ipynb")):
         deps: list[str] = []
@@ -362,11 +383,10 @@ def main() -> int:
             block = re.search(r"dependencies\s*=\s*\[([^\]]*)\]",
                               pyproject.read_text(encoding="utf-8"), re.S)
             if block:
-                deps = [re.split(r"[<>=;~!\s]", q)[0]
+                deps = [re.split(r"[<>=;~!\s]", q)[0].strip()
                         for q in re.findall(r'"([^"]*)"', block.group(1)) if q.strip()]
-        if deps:
-            (pkg / "assets/labs/requirements.txt").write_text("\n".join(deps) + "\n",
-                                                              encoding="utf-8")
+        body = "\n".join(deps) + "\n" if deps else "# stdlib-only labs — no third-party deps\n"
+        (pkg / "assets/labs/requirements.txt").write_text(body, encoding="utf-8")
 
     # exercises need the same screening input; pytest rides along (client grader)
     if (pkg / "assets/exercises").exists():
@@ -397,21 +417,15 @@ def main() -> int:
         return 1
 
     assets = build_assets_index(pkg, modules)
-    digest = hashlib.sha256(json.dumps(
-        {"course": course, "canon": canon, "modules": modules,
-         "concepts": src.get("concepts", []),
-         "asset_digest": sorted((a["path"], a["sha256"]) for a in assets)},
-        sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
     manifest = {
         "spec_version": SPEC_VERSION,
-        "package_id": f"sha256:{digest}",
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "creator": src["creator"],
         "license": src["license"],
         "course": course,
         "diagnosis": src.get("diagnosis") or parsed.get("diagnosis") or None,
-        "build_spec": src.get("build_spec") or parsed.get("build_spec") or None,
+        "build_spec": _build_spec_field(src.get("build_spec") or parsed.get("build_spec")),
         "canon": canon,
         "modules": modules,
         "concepts": src.get("concepts", []),
@@ -427,6 +441,12 @@ def main() -> int:
         "tool": {"skills": "agent-teaching-skills", "exporter": SPEC_VERSION,
                  "transcode": notes or ["none"]},
     }
+    # package_id = sha256 over the canonical manifest body (the full manifest
+    # minus the id itself, json.dumps sort_keys) — spec §2. The publishing
+    # platform re-derives exactly this and rejects a package whose id does
+    # not match, so the recipe here and there must stay byte-identical.
+    digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+    manifest["package_id"] = f"sha256:{digest}"
     (pkg / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
                                        encoding="utf-8")
 
