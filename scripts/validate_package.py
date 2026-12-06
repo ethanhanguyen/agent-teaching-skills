@@ -209,6 +209,11 @@ def validate(pkg_root: Path, m: dict) -> None:
                 ans = it.get("answer") or {}
                 if not (ans.get("thesis") or "").strip():
                     err(f"{tag}: empty answer thesis")
+                num = (ans.get("number") or "").strip() if isinstance(ans.get("number"), str) else ans.get("number")
+                if isinstance(num, str) and re.fullmatch(r"F\d+", num) and fact_ids \
+                        and num not in fact_ids:
+                    warn(f"{tag}: answer.number cites {num} which is not in "
+                         "canon.facts — the provenanced number dangles")
                 if not isinstance(it.get("time_budget_s"), (int, float)) or it.get("time_budget_s", 0) <= 0:
                     err(f"{tag}: time_budget_s must be > 0")
                 if BANNED_DRILL_HINTS.match(it.get("question") or ""):
@@ -300,6 +305,14 @@ def validate(pkg_root: Path, m: dict) -> None:
                    if a.get("role") in ("audio.lesson", "audio.quiz")}
     for stem in sorted(audio_stems - transcripts):
         warn(f"audio '{stem}' has no transcript — searchable/accessible audio needs one")
+    # audio.quiz with no module assignment is COURSE-LEVEL by design (the
+    # learner surface derives quiz tracks from it) — only an unreferenced
+    # narrated lesson is drift: it ships bytes no consumer can reach
+    module_audio = {p for x in modules for p in (x.get("audio") or [])}
+    for a in assets:
+        if a.get("role") == "audio.lesson" and a["path"] not in module_audio:
+            warn(f"audio.lesson {a['path']!r} is not referenced by any "
+                 "modules[].audio — it ships but no module page plays it")
 
     # --- practice sheets (spec v1.1 draft, additive in 1.0)
     for p in m.get("practice") or []:

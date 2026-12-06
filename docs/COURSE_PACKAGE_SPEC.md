@@ -107,6 +107,11 @@ Rules:
   (starts at 1, increments per publish).
 - **Every publish is an immutable snapshot.** Never mutate a published
   package; publish a new version.
+- The `package_id` derives from the manifest body, which includes
+  `created_at` — so **re-exporting unchanged content still yields a new
+  package_id**. Republishing under an already-published version number is
+  rejected as "same version, different content": bump `course.version` on
+  every re-export you intend to publish.
 - Assets are content-addressed by `sha256`. A delta republish contains only
   new/changed blobs plus a new manifest — consumers dedupe by hash, so a
   one-line fix transfers kilobytes, not the whole course.
@@ -241,6 +246,18 @@ from MASTER_PLAN (append-only evolution across versions):
   drill must exist in `facts[]` (validator checks id references).
 - **SHOULD** — coach prompts on the consumer side retrieve from this section
   first.
+
+MASTER_PLAN CANON comes in two shapes and the exporter parses both:
+
+- **bullet style** — `**Glossary**` / `**Numbers**` bold headers, then
+  `- term: definition (banned: x, y)` and `- F01: value — source:` lines.
+- **table style** — `### 5.1 Glossary` / `### 5.2 Numbered facts` /
+  `### 5.3 Story bank` / `### 5.4 Module IDs` sub-headings, then markdown
+  tables: `| F01 | fact | provenance |`, `| term | banned synonyms |`,
+  `| story | module | F-ids | status |` (story ids assigned in row order),
+  `| M01 | day | title |`.
+- `manifest.src.json` MAY carry a `canon` key — any of the four fields set
+  there wins over the MASTER_PLAN parse (the src is authoritative).
 
 ## 6. Audio rules (storage/transfer-critical)
 

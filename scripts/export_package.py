@@ -77,6 +77,17 @@ def parse_master_plan(path: Path) -> dict:
             out["goal"] = line[len("**Goal:**"):].strip().strip("*").strip() or None
         if line.startswith("**Keystone:**"):
             out["keystone"] = line[len("**Keystone:**"):].strip() or None
+        # CANON sub-sections come in two shapes: bold headers (**Glossary**) in
+        # bullet-style plans and ###-numbered headers in table-style plans —
+        # accept both, parse both (plan format drifted; canon projection must not).
+        mh = re.match(r"^###\s*(?:\d+\.?\s*)?(.*)$", line)
+        if mh:
+            head = mh.group(1).lower()
+            section = next((s for k, s in (("glossary", "glossary"),
+                                           ("numbered facts", "facts"), ("facts", "facts"),
+                                           ("story bank", "stories"), ("module ids", "modules"))
+                            if k in head), None)
+            continue
         m = re.match(r"\*\*(Keystone|Glossary|Numbers|Story bank|Modules)\b", line)
         if m:
             section = {"Keystone": "keystone", "Glossary": "glossary",
@@ -136,6 +147,38 @@ def parse_master_plan(path: Path) -> dict:
             m = re.match(r"([Mm]\d+):\s*(.+)", line[2:])
             if m:
                 out["modules"].append({"id": m.group(1).upper(), "scope": m.group(2).strip()})
+        elif section and line.startswith("|"):
+            # table-style CANON rows: | F01 | fact | provenance |, | term | banned |,
+            # | story | module | numbers | status |, | M01 | day | title |
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if len(cells) < 2 or not cells[0] or set(cells[0]) <= set("-—: "):
+                continue  # header/separator rows
+            if cells[0].lower() in ("story", "fact", "id", "canonical term",
+                                    "module", "field", "card", "term"):
+                continue  # the table's header row, not data
+            if section == "facts" and re.fullmatch(r"F\d+", cells[0], re.I):
+                out["facts"].append({"id": cells[0].upper(),
+                                     "value": cells[1] if len(cells) > 1 else "",
+                                     "measures": None,
+                                     "source": cells[2] if len(cells) > 2 else None})
+            elif section == "glossary":
+                banned_cell = re.sub(r"\([^)]*\)\s*$", "", cells[1] if len(cells) > 1 else "")
+                banned = [b.strip().strip('"').strip()
+                          for b in banned_cell.split(",") if b.strip()]
+                out["glossary"].append({"term": cells[0], "definition": "",
+                                        "banned": banned})
+            elif section == "stories":
+                msid = re.match(r"([Ss]\d+)\b", cells[0])
+                sid = msid.group(1).upper() if msid else f"S{len(out['stories']) + 1:02d}"
+                project = cells[0] if not msid else (cells[1] if len(cells) > 1 else "")
+                numbers = cells[2] if len(cells) > 2 else None
+                module = cells[1] if msid else (cells[1] if len(cells) > 1 and re.fullmatch(r"M\d+", cells[1]) else None)
+                out["stories"].append({"id": sid, "project": project,
+                                       "numbers": numbers, "module": module})
+            elif section == "modules":
+                if re.fullmatch(r"M\d+", cells[0]):
+                    out["modules"].append({"id": cells[0],
+                                           "scope": cells[2] if len(cells) > 2 else cells[1]})
     return out
 
 
@@ -401,14 +444,21 @@ def main() -> int:
             "\n".join(dict.fromkeys(ex_deps)) + "\n", encoding="utf-8")
 
     course = dict(src["course"])
-    course.setdefault("version", 1)
+    # numeric fields arrive as JSON authoring values — coerce "1" → 1 (the
+    # validator requires int; a string version exported verbatim would fail)
+    course["version"] = int(course.get("version") or 1)
+    pv = course.get("previous_version")
+    if isinstance(pv, str) and pv.strip().isdigit():
+        course["previous_version"] = int(pv)
     course.setdefault("language", "en")
     course["previous_version"] = course.get("previous_version")
+    src_canon = src.get("canon") or {}
     canon = {
-        "keystone": src["course"].get("keystone") or parsed.get("keystone"),
-        "glossary": parsed.get("glossary", []),
-        "facts": parsed.get("facts", []),
-        "stories": parsed.get("stories", []),
+        "keystone": (src_canon.get("keystone") or src["course"].get("keystone")
+                     or parsed.get("keystone")),
+        "glossary": src_canon.get("glossary") or parsed.get("glossary", []),
+        "facts": src_canon.get("facts") or parsed.get("facts", []),
+        "stories": src_canon.get("stories") or parsed.get("stories", []),
     }
     modules = src.get("modules") or [{"id": m["id"], "title": m["scope"], "scope": m["scope"],
                                       "depth": None, "concepts": []} for m in parsed.get("modules", [])]
@@ -417,6 +467,18 @@ def main() -> int:
         return 1
 
     assets = build_assets_index(pkg, modules)
+
+    # tool.skills: pin the exact skills revision from the project's skills.lock
+    # when present — an unpinned build has unverifiable provenance (warn-tier)
+    skills_ref = "unpinned"
+    lock = project / "skills.lock"
+    if lock.is_file():
+        try:
+            sha = json.loads(lock.read_text(encoding="utf-8")).get("skills_git_sha")
+            if sha:
+                skills_ref = f"agent-teaching-skills {sha}"
+        except (json.JSONDecodeError, OSError) as e:
+            warn(f"skills.lock unreadable ({e}) — tool.skills stays unpinned")
 
     manifest = {
         "spec_version": SPEC_VERSION,
@@ -438,7 +500,7 @@ def main() -> int:
         "practice": src.get("practice", []),
         "assets": assets,
         "verify": src.get("verify") or {},
-        "tool": {"skills": "agent-teaching-skills", "exporter": SPEC_VERSION,
+        "tool": {"skills": skills_ref, "exporter": SPEC_VERSION,
                  "transcode": notes or ["none"]},
     }
     # package_id = sha256 over the canonical manifest body (the full manifest
