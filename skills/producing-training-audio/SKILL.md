@@ -77,6 +77,58 @@ Package exporter picks these up verbatim): `audio/<name>.transcript.json`
 `audio/<name>.chapters.json` (`{segments:[{offset_s,title}]}`), next to the
 audio file, same stem.
 
+## Hook engineering (what keeps the ear)
+
+The first 30 s decide — podcasts lose 20–35 % of listeners inside the first
+minute. The cold open above is the skeleton; these are the archetypes that fill
+it and the discipline that keeps them honest:
+
+- **Five hook archetypes** (pick one per episode, rotate across the series):
+  *curiosity gap* (withhold one specific fact), *bold claim* (falsifiable,
+  anti-conventional-wisdom), *relatable pain* ("you've debugged this at 2 a.m."),
+  *pattern interrupt*, *open loop* (start the story, defer the resolution).
+- **Payoff-first discipline:** write the payoff before the hook, then open the
+  *smallest honest gap* that points at it. If you can't state what the listener
+  will know by the end, it's bait — and listeners feel bait. A curiosity gap is
+  a debt; open only loops you pay back in the same episode.
+- **Nested loops:** before you close one question, raise the next — there is
+  always an open question. Each anecdote block closes its own loop and opens
+  the next one; the chapter's spiral bridge (close) is the outermost loop.
+- **Kokoro reads punctuation, nothing else.** No SSML, no `[happy]` tags, no
+  ALL-CAPS emphasis — prosody comes from punctuation, voice choice, and
+  `speed`. Write delivery into the text: em-dashes for hesitations, short
+  sentences for punch, ellipses before a cliffhanger beat, one-word sentences
+  for the reveal.
+
+## Restrained sound design (production value without gimmicks)
+
+Optional, but the same consistency contract as the voice:
+
+- **Three brand cues, picked once at the sample gate:** a CC0 intro stinger
+  (3–5 s), a short transition cue between segments, an outro sign-off cue —
+  reused identically across every module. Sources: Pixabay (no attribution
+  needed), Freesound **filtered to CC0** (licenses vary *per sound* — check
+  each; a CC-BY-NC clip inside a shipped package is a license bug), Mixkit.
+  Store in `audio/brand/`, note the source URL next to each file.
+- **Music never under teaching speech.** A continuous bed competes with the
+  mechanism being learned — cues live at bookends and segment breaks only.
+  Ducking (`ffmpeg sidechaincompress`) exists for the rare justified bed, not
+  for narration.
+- **Non-verbal beats** (laughs, sighs): Kokoro can't synthesize them — cut them
+  from the script, or insert a CC0 clip at a marked `sfx:laugh` point during
+  assembly (clip + gap). Dia2 generates them natively if a GPU build justifies
+  it.
+- **Signature voice:** blend two Kokoro style vectors (weighted average, e.g.
+  `af_bella:60,af_sky:40`) for a voice nobody else ships. Host and expert get
+  different blends of the same family — "two voices, one show."
+- **Master chain per finished file** (light touch — TTS is already clean):
+  `ffmpeg -af "highpass=f=80,acompressor=threshold=-18dB:ratio=3,loudnorm=I=-16:TP=-1.5:LRA=11,alimiter=limit=-1.5dB" -ar 24000 out.opus`
+  loudnorm upsamples internally — **pin the output rate** (`-ar 24000`). On
+  gap-structured audio (the quiz's recall silences) use two-pass/linear mode:
+  single-pass dynamic mode pumps gain around long silences. Skip loudnorm on
+  quiz audio compiled by `tts_quiz.py` — same model + same voice is already
+  level-consistent by construction.
+
 ## Episode QA (listen-level, before the sample gate ships)
 
 - **Open-loop check:** the question planted in the first 30 s is answered before
@@ -129,15 +181,19 @@ thesis + one number + ends on mechanism) → next
   bank + the learner's own ledger state — a static pre-rendered mix is a
   convenience, never the mechanism (spec §6).
 
-## TTS stack (local, open source, verified on macOS)
+## TTS stack (local, open source, verified on macOS; re-checked Dec 2026)
 
 | Choice | Stack | Notes |
 |---|---|---|
-| Quality | **Kokoro** via `kokoro-onnx` + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | 310 MB ONNX model; near-commercial voice; multiple voices |
-| Fallback | Piper (`piper-tts`) → macOS `say` premium voices | Piper = fast/robotic; `say` = decent, zero-install |
+| Quality | **Kokoro** (82M, Apache-2.0 code+weights) via `kokoro-onnx` (0.6.x) + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | Still the top open model (TTS Arena). Models: `kokoro-v1.0.onnx` 326 MB — or **fp16 (164 MB, spectral corr 0.999 vs fp32)** when download time matters; int8 (114 MB, 0.916) is a last resort |
+| Multilingual | `kokoro-v1.1-zh.onnx` + `misaki[zh]` (Chinese+English); `misaki.espeak` G2P for fr/es/it/pt/hi on v1.0 | Pick model + voices from the manifest's `language` field; non-English voices need a listening sample gate of their own |
+| Fallback | Piper (`piper-tts`) → macOS `say` premium voices | Piper = fast/robotic; **note:** the maintained fork (`OHF-Voice/piper1-gpl`) is GPL-3.0 — the archived `rhasspy/piper` was MIT. `say` = decent, zero-install |
+| Avoid | Chatterbox (retired/archived Aug 2026), XTTS-v2 (CPML non-commercial), F5-TTS weights (CC-BY-NC) | Nothing non-commercial or unmaintained rides in a shipped package |
+| GPU-optional upgrade | **Dia2** (Nari Labs, Apache-2.0): dialogue-native two-speaker + word timestamps | English-only, ~2 min/generation, CUDA-first. The premium option for the two-voice default; per-line Kokoro stays the default (deterministic, exact per-sentence timings, consistent voices) |
 | Hosted/cloud builds | same Kokoro ONNX on CPU containers (~3× real-time; RTF ≈ 0.3 measured) | no GPU needed for narration-scale audio; the container needs the `espeak-ng` system library (phonemizer dep); LLM-authored scripts stay workspace-side, synthesis is a compile step |
-| STT | `whisper.cpp` (`whisper-cli` + ggml model) | local, free, fast on Apple Silicon |
-| Glue | `ffmpeg` / `ffprobe` | durations, decode checks, mp3 conversion |
+| STT | `whisper.cpp` (`whisper-cli` + ggml model) | local, free, fast on Apple Silicon; multilingual + robust; now ships **built-in Silero VAD** (`download-vad-model.sh` + `--vad`) |
+| STT (optional engine) | **Parakeet TDT 0.6B** v2 (EN, 6.05 % WER vs whisper large-v3 7.44 %) / v3 (25 European langs) via `sherpa-onnx` (CPU) or FluidAudio (Apple ANE, ~20× RT) | ~640 MB INT8; ideal for the drill loop's clean single-speaker mic audio; opt-in `--engine`, whisper.cpp stays the default |
+| Glue | `ffmpeg` / `ffprobe` | durations, decode checks, mp3 conversion, loudness, Opus |
 
 **Sample gate before batch:** render ONE test paragraph in 3–4 voices
 (Kokoro voice A / voice B / Piper / `say`), have the learner pick, *then* batch.
@@ -159,10 +215,22 @@ Mass-generating with an unapproved voice wastes a full regeneration cycle.
 ## The drill loop (STT → objective scoring → critique)
 
 ```
-record (any mic) → ffmpeg resample → whisper-cli transcribe →
+record (any mic) → ffmpeg resample → [DeepFilterNet3 denoise — optional,
+  noisy rooms] → Silero VAD trim (dead air gone first) →
+whisper-cli transcribe →
 metrics: duration, words, WPM (target ~150), filler-word count →
 append CSV log → print a fixed-rubric critique prompt for the AI session
 ```
+
+Preprocessing rules:
+
+- **VAD-trim before metrics.** Dead air inflates duration and deflates WPM —
+  the numbers lie about the performance. whisper.cpp ships Silero VAD
+  (`--vad`); the standalone Silero ONNX (~2 MB, MIT) covers the metric path.
+- **DeepFilterNet3 denoise (MIT/Apache-2.0, RTF ≈ 0.19 on CPU)** for noisy-room
+  recordings: cleaner playback of the learner's own attempts (less cringe on
+  re-listen → more re-records) *and* better transcription accuracy. RNNoise
+  (BSD) is the lightweight fallback.
 
 Rubric: thesis-first · ≤90 s · one real number · one volunteered caveat · ends on a
 mechanism · filler quotes · one hostile follow-up question. Objective numbers first
@@ -187,3 +255,6 @@ high-value exercise in the system; zero new infrastructure.
 | Every module's intro/outro sounds different | Consistency contract: same formula, segment order, sign-off — ritual beats novelty |
 | Ends with a whimper ("…so yeah, that's it") | Peak-end: last 30 s = keystone verbatim + next-module tease |
 | Definitions first, stakes never | Cold open leads with the failure's cost; definitions come after the listener cares |
+| SSML/emotion tags in the script (`<break>`, `[happy]`) | Kokoro reads punctuation only — write prosody into the punctuation, or insert a CC0 `sfx:` clip at compile |
+| Music bed under narration "for polish" | Bookends + segment breaks only — a bed under teaching speech fights the mechanism being learned |
+| WPM/duration computed on the raw recording | VAD-trim dead air first, else the metrics lie about the performance |

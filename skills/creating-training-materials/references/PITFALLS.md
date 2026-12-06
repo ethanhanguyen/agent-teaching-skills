@@ -66,6 +66,17 @@ Check this list **before** generating batches and **before** declaring done.
 
 - [ ] **Authored as speech, not converted:** speech-native scripts + a normalization
   layer (symbols → spoken words) BEFORE TTS. TTS'd markdown = robotic fragments.
+- [ ] **Kokoro ignores SSML, emotion tags, ALL-CAPS** — punctuation + voice +
+  `speed` are the only prosody levers; write delivery into the text.
+- [ ] **Freesound licenses vary per sound** — filter CC0 before download; a
+  CC-BY-NC clip inside a shipped package is a license bug.
+- [ ] **Music never under teaching speech** — cues at bookends/segment breaks
+  only; a continuous bed fights the mechanism being learned.
+- [ ] **`loudnorm` upsamples internally** — pin `-ar 24000` after it; use
+  two-pass/linear mode on gap-structured audio (dynamic mode pumps around
+  long silences).
+- [ ] **VAD-trim recordings before WPM metrics** — dead air inflates duration
+  and deflates WPM; whisper.cpp ships Silero VAD (`--vad`).
 - [ ] **Per-sentence synthesis with gaps** for pacing; bigger gaps between sections.
 - [ ] **Voice sample gate** before batch generation.
 - [ ] **Integrity check every file:** `ffprobe` duration + `ffmpeg -f null` decode.
