@@ -37,9 +37,45 @@ Get explicit answers to:
 1. **Performance moment:** what will the learner *do*, under pressure, on the day? (e.g. "answer 15 questions in 90s each, with numbers")
 2. **Real level vs claimed level:** true beginner, or framing device (explain-from-zero but fast-paced)?
 3. **Timeline** (pacing is content) and **daily time budget**
-4. **Format preferences** (docs / notebooks / slides / audio?)
+4. **Format preferences** (docs / notebooks / slides / audio?) — ask AFTER deriving the recommended plan below; the question confirms a proposal, it doesn't open a from-scratch choice
 5. **Available evidence:** the learner's real projects, numbers, war stories
 6. **Destination directory:** where the project lives (scaffold.sh target). Ask explicitly; propose a default like `~/<topic-slug>` and confirm.
+
+**Layer defaults — derive, then confirm (never ask the user to decide from scratch).**
+After Q1–3 + Q5 are answered, classify every performance behavior and derive
+the layer plan; present it as ONE table the user confirms or overrides in a
+single reply. The confirmed table is written verbatim into the BUILD SPEC
+(machine-readable; sub-skills read it instead of guessing).
+
+Behavior → surface + oracle tier:
+
+| Performance behavior | Surface | Oracle |
+|---|---|---|
+| recall/explain within a time budget | drill bank (existing engine) | hostile rubric (T3) |
+| numeric computation "to the dollar" | calc practice sheet with cloze blanks | verify script values (T1, deterministic) |
+| review an artifact / find planted errors | case sheet with blank findings table | T1 on the planted values |
+| code production | code exercises battery (spec v1.1) | hidden pytest battery (T1) |
+| spoken performance | audio recall quiz + record-transcribe-score loop | transcript metrics + rubric (T2) |
+| interpretation / argumentation | mock-examiner mode | hostile rubric (T3) |
+| diagram / architecture | sketch attachment | rubric (T3) |
+
+Layer ON/OFF defaults (extends the Phase-2 depth rules):
+
+- **Performance bench** (was "labs"): auto-ON whenever any behavior is
+  production-type — the FORM follows the domain class: deterministic-calculus
+  → T1 sheets; psychomotor → T2 recorder; interpretive → T3 examiner; code →
+  exercises. A course whose "lab" would be a code notebook for a non-code
+  domain is a form error — the bench is the domain's rehearsal surface
+- chapters: OFF only if ≤2 days (drill-first) — existing rule
+- slides: OFF (hosted builds) — existing rule
+- audio: OFF unless the learner declared a commute/mobile context or asked
+- quickref: ON when the plan has a performance morning
+- **Tier honesty:** if the consumer is offline/print-first, every T1/T2
+  surface must also ship a paper twin (blank lines, collapsed answer key) —
+  an interactive surface the learner can't reach is decoration
+
+Present the result as: `layer/surface | ON/OFF | oracle tier | one-line why`,
+with "override any row in your reply" as the only ask.
 
 ### Phase 2 — Design
 

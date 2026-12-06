@@ -118,6 +118,24 @@ minutes?}`. Rules:
 - A paper-first course may carry ONLY practice sheets + a thin drill bank —
   that is an honest BUILD SPEC, not a gap
 
+**Worksheet blanks (spec v1.1 additive):** a sheet MAY carry fill-in blanks in
+Anki cloze syntax — `{{c1::$12.0M}}`. Consumers that support them render an
+input field and check learner input against the hidden value; every other
+consumer (print, PDF, plain viewer) shows a blank line. Rules:
+
+- The hidden value MUST tie to the module's verify-script output — the same
+  run that canonized the number (cite the script in the sheet header, as calc
+  drills already do). An answer that exists only in the author's head is the
+  drift bug in disguise
+- Repeat an id to require the same value in several places (one check covers
+  all of them); first value wins
+- Keep real math in `\(...\)` / `$$…$$` — a bare `$` is currency, never a
+  math delimiter (a renderer that eats `$250M … $5M` as one formula is the
+  classic notation-collision failure; the platform's ingest lint now catches
+  it, but don't author it in the first place)
+- The platform's checker is client-side and tolerance-exact for numbers; ids
+  like `c1`… are stable labels, not content
+
 ## Package export (optional — only when exporting a Course Package)
 
 Downstream consumers parse `drill_bank.json`, not the md deck. When packaging, emit
