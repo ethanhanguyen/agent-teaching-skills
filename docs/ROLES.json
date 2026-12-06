@@ -1,0 +1,99 @@
+{
+  "generated_from": "agent-teaching-skills/scripts/validate_package.py",
+  "spec_major": 1,
+  "known_max_minor": 1,
+  "roles": {
+    "pdf": {
+      "status": "deprecated",
+      "note": "platform-derived from rendered HTML — text PDFs are no longer a package role"
+    },
+    "slides": {
+      "status": "deprecated",
+      "note": "creator rehearsal artifact — consumers render drills natively from the drill bank"
+    },
+    "text.masterplan": {
+      "status": "deprecated",
+      "note": "creator-side source — sources stay home (the workspace/sources export is the A→B round trip)"
+    },
+    "audio.lesson": {
+      "status": "active"
+    },
+    "audio.meta": {
+      "status": "active"
+    },
+    "audio.quiz": {
+      "status": "active"
+    },
+    "code.exercise": {
+      "status": "active"
+    },
+    "code.tests": {
+      "status": "active"
+    },
+    "drills.bank": {
+      "status": "active"
+    },
+    "figure": {
+      "status": "active"
+    },
+    "figure.data": {
+      "status": "active"
+    },
+    "figure.params": {
+      "status": "active"
+    },
+    "lab": {
+      "status": "active"
+    },
+    "lab.src": {
+      "status": "active"
+    },
+    "misc": {
+      "status": "active"
+    },
+    "text.chapter": {
+      "status": "active"
+    },
+    "text.practice": {
+      "status": "active"
+    },
+    "text.quickref": {
+      "status": "active"
+    },
+    "text.syllabus": {
+      "status": "active"
+    },
+    "transcript": {
+      "status": "active"
+    },
+    "verify": {
+      "status": "active"
+    }
+  },
+  "drill_types": [
+    "code_review",
+    "contrast",
+    "free_recall",
+    "mechanism_why",
+    "number_meaning",
+    "scenario",
+    "sketch",
+    "trap"
+  ],
+  "attachment_kinds": [
+    "code",
+    "figure_ref",
+    "sketch"
+  ],
+  "tier_allowlists": {
+    "lab_client": [
+      "matplotlib",
+      "numpy"
+    ],
+    "exercise_client": [
+      "matplotlib",
+      "numpy",
+      "pytest"
+    ]
+  }
+}
