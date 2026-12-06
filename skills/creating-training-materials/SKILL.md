@@ -149,11 +149,21 @@ CANON (append-only) before anything builds on them.
 - **Provenance gate:** run `make coherence` — it first checks every CANON fact
   has typed provenance (`exec:` real-run output / `src:` fetched receipt /
   `user:` material) before checking layer drift; `verify/provenance.json` lands
-  with the other receipts
+  with the other receipts. Receipt completeness: the cited `exec:` file must
+  actually *contain* the fact's number — if the verify script doesn't print a
+  cited value, extend the script until every CANON fact appears in its output
 - **Coherence gate:** every number in slides/audio/drills exists in CANON; terms
   match the glossary (no banned synonyms); artifacts cite module IDs (`M03`);
-  every module has its chapter + figure + drill (where layers are ON). Run
-  `make coherence` (or `scripts/coherence_check.sh .`) for the mechanical part
+  story IDs used in any layer exist in the CANON story bank (no orphan or
+  re-used `S##` IDs — chapters re-telling different stories under the same ID
+  is drift); every module has its chapter + figure + drill (where layers are
+  ON). Run `make coherence` (or `scripts/coherence_check.sh .`) for the
+  mechanical part
+- **Planted-error artifacts are computed, not invented** (case studies, fake
+  packs): the wrong values must be the *output of a script applying the wrong
+  rule* — the mirror of the verify script — and the fake artifact must foot
+  internally under its own math. An invented "plausible" wrong number is an
+  unverified claim; an unplanted footing error trains the learner on noise
 
 ### Phase 5 — Drill & retain
 
@@ -182,4 +192,5 @@ fails validation does not ship.
 | Mass-generating before a sample gate | One sample, sign-off, then batch |
 | Layers drift apart (numbers/terms contradict across chapters vs slides vs drills) | CANON section + derived-from rule + `make coherence` gate |
 | Fact sourced "from memory" (a recalled number or citation) | Typed provenance: exec:/src:/user: only — fetch the source or measure it, or cut the fact |
+| Planted errors invented by hand (plausible wrong numbers that match no rule; fake pack doesn't foot) | Generate the wrong pack with a wrong-rule script — planted values are computed outputs, receipted like the verify script |
 | Preferences collected but ignored (days/budget/formats don't change the build) | Derive the BUILD SPEC in Phase 2; sub-skills read it, layers OFF = skill skipped |

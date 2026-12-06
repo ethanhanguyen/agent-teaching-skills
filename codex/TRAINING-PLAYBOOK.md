@@ -26,6 +26,8 @@ L3 DRILL      flashcards, mock performance, timers         → recall under pres
 L2 LABS       guided experiments, break-on-purpose         → application
 L1 CHAPTERS   long-form teaching sessions                  → understanding from zero
 L0 QUICKREF   compressed summaries, cheat sheet            → review after learning
++ EXERCISES   statement + hidden tests (spec v1.1)         → performance, machine-graded
+              (the labs family's graded sibling; derives from chapters + labs)
 ```
 
 **The failure this system prevents:** a cheat-sheet masquerading as a teacher.
@@ -39,8 +41,45 @@ Get explicit answers to:
 1. **Performance moment:** what will the learner *do*, under pressure, on the day? (e.g. "answer 15 questions in 90s each, with numbers")
 2. **Real level vs claimed level:** true beginner, or framing device (explain-from-zero but fast-paced)?
 3. **Timeline** (pacing is content) and **daily time budget**
-4. **Format preferences** (docs / notebooks / slides / audio?)
+4. **Format preferences** (docs / notebooks / slides / audio?) — ask AFTER deriving the recommended plan below; the question confirms a proposal, it doesn't open a from-scratch choice
 5. **Available evidence:** the learner's real projects, numbers, war stories
+6. **Destination directory:** where the project lives (scaffold.sh target). Ask explicitly; propose a default like `~/<topic-slug>` and confirm.
+
+**Layer defaults — derive, then confirm (never ask the user to decide from scratch).**
+After Q1–3 + Q5 are answered, classify every performance behavior and derive
+the layer plan; present it as ONE table the user confirms or overrides in a
+single reply. The confirmed table is written verbatim into the BUILD SPEC
+(machine-readable; sub-skills read it instead of guessing).
+
+Behavior → surface + oracle tier:
+
+| Performance behavior | Surface | Oracle |
+|---|---|---|
+| recall/explain within a time budget | drill bank (existing engine) | hostile rubric (T3) |
+| numeric computation "to the dollar" | calc practice sheet with cloze blanks | verify script values (T1, deterministic) |
+| review an artifact / find planted errors | case sheet with blank findings table | T1 on the planted values |
+| code production | code exercises battery (spec v1.1) | hidden pytest battery (T1) |
+| spoken performance | audio recall quiz + record-transcribe-score loop | transcript metrics + rubric (T2) |
+| interpretation / argumentation | mock-examiner mode | hostile rubric (T3) |
+| diagram / architecture | sketch attachment | rubric (T3) |
+
+Layer ON/OFF defaults (extends the Phase-2 depth rules):
+
+- **Performance bench** (was "labs"): auto-ON whenever any behavior is
+  production-type — the FORM follows the domain class: deterministic-calculus
+  → T1 sheets; psychomotor → T2 recorder; interpretive → T3 examiner; code →
+  exercises. A course whose "lab" would be a code notebook for a non-code
+  domain is a form error — the bench is the domain's rehearsal surface
+- chapters: OFF only if ≤2 days (drill-first) — existing rule
+- slides: OFF (hosted builds) — existing rule
+- audio: OFF unless the learner declared a commute/mobile context or asked
+- quickref: ON when the plan has a performance morning
+- **Tier honesty:** if the consumer is offline/print-first, every T1/T2
+  surface must also ship a paper twin (blank lines, collapsed answer key) —
+  an interactive surface the learner can't reach is decoration
+
+Present the result as: `layer/surface | ON/OFF | oracle tier | one-line why`,
+with "override any row in your reply" as the only ask.
 
 ### Phase 2 — Design
 
@@ -57,8 +96,17 @@ Get explicit answers to:
 - Pick the **keystone mental model**: one sentence that organizes the whole domain
 - Brutal prioritization table per concept: **master / skim / delegate-to-AI / ignore**
 - Fill the **CANON section** of the master plan: keystone sentence, glossary
-  (canonical terms + banned synonyms), numbered facts with sources, story bank,
-  module IDs (M01…). This is the coherence contract for every downstream layer.
+  (canonical terms + banned synonyms), numbered facts with **typed provenance**,
+  story bank, module IDs (M01…). This is the coherence contract for every
+  downstream layer.
+- **Provenance rule (truthfulness gate):** every CANON Number cites where it
+  comes from in reality — `exec:<path>` (a file produced by a real run; the
+  lab-QA receipt's `run_mode` must be `real`, stub output is not evidence),
+  `src:<URL>` (a page you actually fetched during the build — websearch /
+  webfetch / docs lookup, quote saved to `verify/provenance/<FID>.md`), or
+  `user:<path>` (learner's own material). **Citing from memory is banned:**
+  a recalled number or recalled citation is an unverified claim. `make
+  coherence` runs `provenance_check.py` and fails unprovenanced facts.
 
 ### Phase 3 — Build layers in order
 
@@ -73,9 +121,10 @@ row — never silently missing.
 |---|---|
 | Long-form chapters (L1) | **writing-teaching-chapters** |
 | FAFO labs (L2) | **building-training-labs** |
+| Code exercises (L2, spec v1.1) | **building-training-labs** (its exercises section; `scripts/exercises_qa.py` for the receipt) |
 | Figures/diagrams (L4) | **creating-training-figures** |
-| Slide decks (L3) | **building-training-slides** |
-| Audio + drill loop (L3) | **producing-training-audio** |
+| Slide decks (L3) | **building-training-slides** (optional/legacy — hosted builds default OFF) |
+| Audio + drill loop (L3) | **producing-training-audio** (quiz audio compiles from the drill bank) |
 | Drill deck + cheat sheet (L3) | **running-training-drills** |
 
 Use **scaffold.sh** (repo root) to bootstrap the project skeleton first:
@@ -86,16 +135,25 @@ QA harness, templates. Then fill layers with the sub-skills.
 generated *FROM* the upstream artifact plus the master plan's CANON/BUILD SPEC —
 never from the model's memory. Slides ← that module's chapter. Audio script ←
 chapter. Drill cards ← the chapter's retrieval-practice section. Figures ← real
-lab data. Chapters ← master plan. Downstream layers compress and re-author
+lab data. Exercises ← the chapter + the lab it extends (spec v1.1). Chapters ←
+master plan. Downstream layers compress and re-author
 natively; they never invent facts, terms, or numbers. New facts get appended to
 CANON (append-only) before anything builds on them.
 
 ### Phase 4 — Verify (non-negotiable)
 
 - Every runnable artifact gets **executed**: compile-all cells, stub-mode run, one real-API smoke test
+- **Exercise batteries get executed** (spec v1.1): `make exercises` — every hidden
+  test file must pass on its reference solution; the receipt is
+  `verify/exercises.json` (`run_mode: real`). Tests that never ran are an
+  unverified claim, exactly like a CANON fact from memory
 - Every generated figure/PDF/slide gets **visually inspected** (render → look)
 - **Sample gate before batch:** generate ONE sample artifact, get learner sign-off, then batch
 - Every claim in the material must be demonstrated by a runnable artifact — or cut
+- **Provenance gate:** run `make coherence` — it first checks every CANON fact
+  has typed provenance (`exec:` real-run output / `src:` fetched receipt /
+  `user:` material) before checking layer drift; `verify/provenance.json` lands
+  with the other receipts
 - **Coherence gate:** every number in slides/audio/drills exists in CANON; terms
   match the glossary (no banned synonyms); artifacts cite module IDs (`M03`);
   every module has its chapter + figure + drill (where layers are ON). Run
@@ -111,10 +169,11 @@ advancement; its spaced-review rows are ordered weakest-first from the drill log
 ### Phase 6 — Package (optional — export a portable Course Package)
 
 Only after Phase 4's gates pass. Load **packaging-training-package**: author
-`manifest.src.json` (concepts, modules, labs tiers, license) at the project
-root, emit `drills/drill_bank.json`, then run `make package` (exporter +
-validator; spec: `docs/COURSE_PACKAGE_SPEC.md`). A package that fails
-validation does not ship.
+`manifest.src.json` (concepts, modules, labs tiers, `exercises[]`, license) at the
+project root, emit `drills/drill_bank.json`, compile the recall quiz from the
+bank when the audio layer is ON (`make quiz-audio`), then run `make package`
+(exporter + validator; spec: `docs/COURSE_PACKAGE_SPEC.md`). A package that
+fails validation does not ship.
 
 ## Common mistakes
 
@@ -126,6 +185,7 @@ validation does not ship.
 | Skipping the evidence inventory | Generic material → generic learner |
 | Mass-generating before a sample gate | One sample, sign-off, then batch |
 | Layers drift apart (numbers/terms contradict across chapters vs slides vs drills) | CANON section + derived-from rule + `make coherence` gate |
+| Fact sourced "from memory" (a recalled number or citation) | Typed provenance: exec:/src:/user: only — fetch the source or measure it, or cut the fact |
 | Preferences collected but ignored (days/budget/formats don't change the build) | Derive the BUILD SPEC in Phase 2; sub-skills read it, layers OFF = skill skipped |
 
 ---
@@ -192,8 +252,22 @@ shows them, they're optional; this file wins on any conflict.
 - **Explain from zero on purpose** — the reader must be able to *re-transmit* it.
   If a sentence assumes the conclusion, expand it.
 - **One idea per paragraph; signpost** ("here's the part everyone gets wrong…")
-- **Predict-first prompts** at key junctures: "Before reading on: what do you think
-  happens if…?" — the prediction gap is the learning moment
+- **Predict-first prompts** at key junctures — the prediction gap is the
+  learning moment. **Emit format is contractual** (the platform's ingest
+  detects it mechanically): a *standalone paragraph* starting with the exact
+  prefix `Predict-first:` followed by the question in italics, placed
+  **immediately before the fenced code block it predicts**. Example:
+
+  ```markdown
+  Predict-first: *what does this print — and how many list objects exist?*
+
+  ```python
+  a = [1, 2, 3]
+  b = a
+  ```
+
+  Prose variations ("Before reading on: …") don't render as interactive
+  predict cells — keep the literal prefix when the chapter wants the cell.
 - **Every recommendation carries its boundary.** A chapter should volunteer at
   least three limitations (one per major recommendation section, §3–§7).
 - **Numbers over adjectives** — every claim that can carry a number, carries one.
@@ -212,6 +286,20 @@ shows them, they're optional; this file wins on any conflict.
 - **No orphan content:** every section maps to a performance behavior (else cut it)
 - **Lab optional:** a chapter may ship without a lab — say so explicitly in the
   header instead of referencing a notebook that doesn't exist.
+
+## The media mix (what gets text vs figure vs table vs code — rule-driven, not vibes)
+
+The chapter's media is selected by the BUILD SPEC and CANON, never by taste:
+
+| Element | Rule |
+|---|---|
+| **Worked example w/ numbers** | depth ≥ framework; every number must exist in CANON — an unmeasured number routes to the lab *first* (`exec:` fact), then the chapter states it |
+| **Figure/graph** | only when the mechanism has a shape worth recalling; one killer *failure* figure per module; data must come from real experiment code — **no labs layer, no graph** (figures from imagination are decoration) |
+| **Mermaid diagram** | pipelines/loops/decision trees; visual-only (speech can't read it) |
+| **Code block** | *readable* mechanism code only — runnable code belongs to the lab or the `exercises/` layer (spec v1.1); never duplicate a runnable into prose |
+| **Table** | allowed, but if the module's audio layer is ON the table's content must also exist as prose — **tables can't be spoken**; the audio script reads the twin, not the grid |
+| **Math** | write LaTeX (`$…$` inline, `$$…$$` display) — the platform renders KaTeX at ingest and the print path renders it too; don't ASCII-fake equations |
+| **Retrieval practice** | non-negotiable in every chapter — it is the literal upstream of `drill_bank.json` (derived-from rule) |
 
 ## Voice and honesty
 
@@ -251,8 +339,15 @@ Labs are the **producers of measured facts** — other layers quote what you
 measure. Read the master plan's **CANON** + **BUILD SPEC** first (how many labs,
 time cap per lab, which modules are ON). Each lab cites the chapter sections it
 serves; when an experiment produces a number other layers will repeat, append it
-to CANON Numbers with a fact ID + source — that becomes the *only* version any
-layer may state. If the BUILD SPEC caps or omits labs, honor it.
+to CANON Numbers with a fact ID + **typed provenance** — that becomes the *only*
+version any layer may state. If the BUILD SPEC caps or omits labs, honor it.
+
+A lab-measured CANON fact cites `exec:<path>` where `<path>` is the saved
+measured output (write it to `verify/runs/<label>.json` from the lab cell, or
+point at `verify/lab_qa.json` for an API-behavior fact). The provenance gate
+only counts **real** runs: a stub-mode number is a placeholder, not evidence —
+re-run against the real system (QA harness SMOKE sets `run_mode: real`) before
+canonizing.
 
 ## Authoring pattern: percent-format sources + generated notebooks
 
@@ -297,6 +392,30 @@ One `_llm.py`-style module per project: env loading, `chat()`, `embed()`, and
 offline. Design rule: *every experiment must have a mock mode*, or the material
 can't be verified without network and budget.
 
+## Code exercises (spec v1.1 — the graded sibling)
+
+Exercises are the labs family's **machine-graded** layer: statement + hidden
+test battery, graded in the learner's browser (Pyodide + pytest, client tier)
+or by a consumer-side runner (sandbox tier). They derive FROM chapters + labs
+(derived-from rule) — an exercise statement cites the lab section that teaches
+it, and its starter/failure case reuses lab code, never a new invention.
+
+    exercises/
+      M02_collections.md            # task, starter code, hints, collapsed solution
+      tests/M02_collections_tests.py
+      solutions/M02_collections_solution.py   # reference — workspace-side, NOT packaged
+      requirements.txt
+
+- Tests and solutions are stem-matched (`<stem>_tests.py` imports
+  `from <stem>_solution import …`).
+- The battery must **pass on the reference solution before packaging** —
+  `scripts/exercises_qa.py` writes `verify/exercises.json` (`run_mode: real`).
+- The packaged statement still carries a collapsed solution (the labs
+  convention); the *tests* are the learner's judge, the collapsed solution is
+  the study aid.
+- Break-on-purpose applies here too: one test case should encode the classic
+  wrong answer and reject it (assert the failure mode, not just the happy path).
+
 ## The QA harness (run before any lab ships)
 
 ```
@@ -326,6 +445,20 @@ where the highlighted word *doesn't* win attention).
 | API code with no offline path | Stub mode is mandatory |
 | Exercises = "run this and see" | Exercises must require a decision or an artifact |
 | Polishing notebooks into products | They're lab benches — iterate cheaply |
+
+## Tier awareness (the platform runs labs differently)
+
+The packaging skill assigns each lab a `tier` from its `deps[]`; the platform
+runs `client` labs **in the learner's browser** (Pyodide/JupyterLite) and
+`sandbox` labs on a platform runner (later phase). Tier is mechanical, so
+author accordingly:
+
+- If a lab should run **client-side**, import only the allowlist: `numpy`,
+  `matplotlib`, stdlib. `requests`/network code, `ipykernel`, or any heavy
+  wheel silently demotes the lab to `sandbox` — where it shows the learner a
+  "runs on the platform runner" lock instead of a runnable experiment.
+- Keep experiments pure-compute (numpy/stdlib) and put any data inline or in
+  the notebook; client kernels have no filesystem and no network.
 
 ---
 
@@ -374,6 +507,27 @@ One script (`make_figures.py`) generates ALL figures:
 | Mock dashboard | metric sets | each panel = one incident it catches |
 | Flowchart/state diagram (Mermaid) | pipelines, loops, decision trees | inline in md; `{scale: 0.5}` default |
 
+## Interactive knobs (optional — spec v1.1 `figure.params`)
+
+A figure whose mechanism rewards exploration MAY ship a `<name>.params.json`
+next to it (same stem as the SVG): the consumer's data explorer re-renders the
+chart from the figure's `data/` columns when the learner drags a knob — the
+brilliant-lesson effect, with zero new asset generation.
+
+```json
+{ "params": [
+    { "name": "chunk size", "column": "chunk_size", "min": 64, "max": 2048,
+      "step": 64, "default": 512, "label": "tokens per chunk" }
+  ],
+  "note": "drag to watch recall degrade as windows cut the answer sentence" }
+```
+
+Rules: `column` values MUST exist in the figure's `data/` file (the validator
+won't check semantics — the data explorer will fail loudly, so check by hand);
+params are a **derivative of the same data** — never new data, never a second
+experiment; the canonical static SVG stays the drill anchor and the killer
+figure. One or two knobs per figure — a dashboard is not a teaching figure.
+
 ## The killer-figure rule
 
 Each module gets **one figure that shows the failure** — not the happy path.
@@ -421,6 +575,13 @@ description: Use when creating slide decks for training/teaching/rehearsal — o
 Training slides are a **rehearsal instrument**, not a summary. Core principle:
 **v-click drills** — reveal the question, let the learner commit an answer out
 loud, then reveal the strong answer. Active recall built into the medium.
+
+> **Spec v1.1 status: optional/legacy.** Slides carry no learner muscle —
+> consumers render drill decks natively from the drill bank (the package spec
+> non-goal stands: no slide SPA ships). Hosted builds (the platform's Track A
+> wizard) default this layer OFF; local skills builds keep it as a creator
+> rehearsal artifact. Skip this skill entirely unless the BUILD SPEC turns
+> slides ON.
 
 Engine: **Slidev** (MIT, markdown = source of truth, Mermaid built in,
 presenter mode, PDF/PNG export). Methodology context:
@@ -571,6 +732,58 @@ Package exporter picks these up verbatim): `audio/<name>.transcript.json`
 `audio/<name>.chapters.json` (`{segments:[{offset_s,title}]}`), next to the
 audio file, same stem.
 
+## Hook engineering (what keeps the ear)
+
+The first 30 s decide — podcasts lose 20–35 % of listeners inside the first
+minute. The cold open above is the skeleton; these are the archetypes that fill
+it and the discipline that keeps them honest:
+
+- **Five hook archetypes** (pick one per episode, rotate across the series):
+  *curiosity gap* (withhold one specific fact), *bold claim* (falsifiable,
+  anti-conventional-wisdom), *relatable pain* ("you've debugged this at 2 a.m."),
+  *pattern interrupt*, *open loop* (start the story, defer the resolution).
+- **Payoff-first discipline:** write the payoff before the hook, then open the
+  *smallest honest gap* that points at it. If you can't state what the listener
+  will know by the end, it's bait — and listeners feel bait. A curiosity gap is
+  a debt; open only loops you pay back in the same episode.
+- **Nested loops:** before you close one question, raise the next — there is
+  always an open question. Each anecdote block closes its own loop and opens
+  the next one; the chapter's spiral bridge (close) is the outermost loop.
+- **Kokoro reads punctuation, nothing else.** No SSML, no `[happy]` tags, no
+  ALL-CAPS emphasis — prosody comes from punctuation, voice choice, and
+  `speed`. Write delivery into the text: em-dashes for hesitations, short
+  sentences for punch, ellipses before a cliffhanger beat, one-word sentences
+  for the reveal.
+
+## Restrained sound design (production value without gimmicks)
+
+Optional, but the same consistency contract as the voice:
+
+- **Three brand cues, picked once at the sample gate:** a CC0 intro stinger
+  (3–5 s), a short transition cue between segments, an outro sign-off cue —
+  reused identically across every module. Sources: Pixabay (no attribution
+  needed), Freesound **filtered to CC0** (licenses vary *per sound* — check
+  each; a CC-BY-NC clip inside a shipped package is a license bug), Mixkit.
+  Store in `audio/brand/`, note the source URL next to each file.
+- **Music never under teaching speech.** A continuous bed competes with the
+  mechanism being learned — cues live at bookends and segment breaks only.
+  Ducking (`ffmpeg sidechaincompress`) exists for the rare justified bed, not
+  for narration.
+- **Non-verbal beats** (laughs, sighs): Kokoro can't synthesize them — cut them
+  from the script, or insert a CC0 clip at a marked `sfx:laugh` point during
+  assembly (clip + gap). Dia2 generates them natively if a GPU build justifies
+  it.
+- **Signature voice:** blend two Kokoro style vectors (weighted average, e.g.
+  `af_bella:60,af_sky:40`) for a voice nobody else ships. Host and expert get
+  different blends of the same family — "two voices, one show."
+- **Master chain per finished file** (light touch — TTS is already clean):
+  `ffmpeg -af "highpass=f=80,acompressor=threshold=-18dB:ratio=3,loudnorm=I=-16:TP=-1.5:LRA=11,alimiter=limit=-1.5dB" -ar 24000 out.opus`
+  loudnorm upsamples internally — **pin the output rate** (`-ar 24000`). On
+  gap-structured audio (the quiz's recall silences) use two-pass/linear mode:
+  single-pass dynamic mode pumps gain around long silences. Skip loudnorm on
+  quiz audio compiled by `tts_quiz.py` — same model + same voice is already
+  level-consistent by construction.
+
 ## Episode QA (listen-level, before the sample gate ships)
 
 - **Open-loop check:** the question planted in the first 30 s is answered before
@@ -582,14 +795,24 @@ audio file, same stem.
 
 ## The recall quiz (retrieval practice, audible)
 
-Built FROM the drill deck — its layer-1 questions verbatim, never re-authored
-(see running-training-drills). Format per item:
+Built FROM the drill bank — spec v1.1 makes this mechanical: the quiz audio is
+**compiled from `drill_bank.json`**, never hand-authored (the bank is the
+single source; drift is impossible by construction). `scripts/tts_quiz.py`
+does the compile: question verbatim → fixed 5–7 s silence → compressed answer
+assembled from the item's `answer` fields (thesis + number + mechanism):
 
 ```
 question verbatim → 5–7 s silence → compressed answer (~30–45 s:
 thesis + one number + ends on mechanism) → next
 ```
 
+- **Per-sentence synthesis doubles as the transcript** — sentence timings
+  accumulate during synthesis, so `audio/<stem>.transcript.json` is exact with
+  no forced-alignment step; the per-question offsets land in
+  `audio/<stem>.chapters.json` as scrub landmarks.
+- **Attachment drills don't compile** — `code_review`/`sketch` items are
+  visual/performance drills; `tts_quiz.py` excludes them (a snippet can't be
+  spoken) and says so in its output.
 - **TTS can't make silence** — insert it as zeros during the same per-sentence
   gap assembly you already do. Fixed, even gaps; the learner times their recall
   against them.
@@ -608,16 +831,24 @@ thesis + one number + ends on mechanism) → next
   exact failure the drill layer exists to prevent.
 - **The daily mix** is shuffled and weakest-first (drill CSV log), one file,
   regenerated whenever the log changes materially. This is step 1 of the daily
-  ritual made portable.
+  ritual made portable. Locally this mix is a study-loop artifact you compile;
+  in a shipped package the **consumer** recompiles the daily mix from the drill
+  bank + the learner's own ledger state — a static pre-rendered mix is a
+  convenience, never the mechanism (spec §6).
 
-## TTS stack (local, open source, verified on macOS)
+## TTS stack (local, open source, verified on macOS; re-checked Dec 2026)
 
 | Choice | Stack | Notes |
 |---|---|---|
-| Quality | **Kokoro** via `kokoro-onnx` + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | 310 MB ONNX model; near-commercial voice; multiple voices |
-| Fallback | Piper (`piper-tts`) → macOS `say` premium voices | Piper = fast/robotic; `say` = decent, zero-install |
-| STT | `whisper.cpp` (`whisper-cli` + ggml model) | local, free, fast on Apple Silicon |
-| Glue | `ffmpeg` / `ffprobe` | durations, decode checks, mp3 conversion |
+| Quality | **Kokoro** (82M, Apache-2.0 code+weights) via `kokoro-onnx` (0.6.x) + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | Still the top open model (TTS Arena). Models: `kokoro-v1.0.onnx` 326 MB — or **fp16 (164 MB, spectral corr 0.999 vs fp32)** when download time matters; int8 (114 MB, 0.916) is a last resort |
+| Multilingual | `kokoro-v1.1-zh.onnx` + `misaki[zh]` (Chinese+English); `misaki.espeak` G2P for fr/es/it/pt/hi on v1.0 | Pick model + voices from the manifest's `language` field; non-English voices need a listening sample gate of their own |
+| Fallback | Piper (`piper-tts`) → macOS `say` premium voices | Piper = fast/robotic; **note:** the maintained fork (`OHF-Voice/piper1-gpl`) is GPL-3.0 — the archived `rhasspy/piper` was MIT. `say` = decent, zero-install |
+| Avoid | Chatterbox (retired/archived Aug 2026), XTTS-v2 (CPML non-commercial), F5-TTS weights (CC-BY-NC) | Nothing non-commercial or unmaintained rides in a shipped package |
+| GPU-optional upgrade | **Dia2** (Nari Labs, Apache-2.0): dialogue-native two-speaker + word timestamps | English-only, ~2 min/generation, CUDA-first. The premium option for the two-voice default; per-line Kokoro stays the default (deterministic, exact per-sentence timings, consistent voices) |
+| Hosted/cloud builds | same Kokoro ONNX on CPU containers (~3× real-time; RTF ≈ 0.3 measured) | no GPU needed for narration-scale audio; the container needs the `espeak-ng` system library (phonemizer dep); LLM-authored scripts stay workspace-side, synthesis is a compile step |
+| STT | `whisper.cpp` (`whisper-cli` + ggml model) | local, free, fast on Apple Silicon; multilingual + robust; now ships **built-in Silero VAD** (`download-vad-model.sh` + `--vad`) |
+| STT (optional engine) | **Parakeet TDT 0.6B** v2 (EN, 6.05 % WER vs whisper large-v3 7.44 %) / v3 (25 European langs) via `sherpa-onnx` (CPU) or FluidAudio (Apple ANE, ~20× RT) | ~640 MB INT8; ideal for the drill loop's clean single-speaker mic audio; opt-in `--engine`, whisper.cpp stays the default |
+| Glue | `ffmpeg` / `ffprobe` | durations, decode checks, mp3 conversion, loudness, Opus |
 
 **Sample gate before batch:** render ONE test paragraph in 3–4 voices
 (Kokoro voice A / voice B / Piper / `say`), have the learner pick, *then* batch.
@@ -639,10 +870,22 @@ Mass-generating with an unapproved voice wastes a full regeneration cycle.
 ## The drill loop (STT → objective scoring → critique)
 
 ```
-record (any mic) → ffmpeg resample → whisper-cli transcribe →
+record (any mic) → ffmpeg resample → [DeepFilterNet3 denoise — optional,
+  noisy rooms] → Silero VAD trim (dead air gone first) →
+whisper-cli transcribe →
 metrics: duration, words, WPM (target ~150), filler-word count →
 append CSV log → print a fixed-rubric critique prompt for the AI session
 ```
+
+Preprocessing rules:
+
+- **VAD-trim before metrics.** Dead air inflates duration and deflates WPM —
+  the numbers lie about the performance. whisper.cpp ships Silero VAD
+  (`--vad`); the standalone Silero ONNX (~2 MB, MIT) covers the metric path.
+- **DeepFilterNet3 denoise (MIT/Apache-2.0, RTF ≈ 0.19 on CPU)** for noisy-room
+  recordings: cleaner playback of the learner's own attempts (less cringe on
+  re-listen → more re-records) *and* better transcription accuracy. RNNoise
+  (BSD) is the lightweight fallback.
 
 Rubric: thesis-first · ≤90 s · one real number · one volunteered caveat · ends on a
 mechanism · filler quotes · one hostile follow-up question. Objective numbers first
@@ -667,6 +910,9 @@ high-value exercise in the system; zero new infrastructure.
 | Every module's intro/outro sounds different | Consistency contract: same formula, segment order, sign-off — ritual beats novelty |
 | Ends with a whimper ("…so yeah, that's it") | Peak-end: last 30 s = keystone verbatim + next-module tease |
 | Definitions first, stakes never | Cold open leads with the failure's cost; definitions come after the listener cares |
+| SSML/emotion tags in the script (`<break>`, `[happy]`) | Kokoro reads punctuation only — write prosody into the punctuation, or insert a CC0 `sfx:` clip at compile |
+| Music bed under narration "for polish" | Bookends + segment breaks only — a bed under teaching speech fights the mechanism being learned |
+| WPM/duration computed on the raw recording | VAD-trim dead air first, else the metrics lie about the performance |
 
 ---
 
@@ -709,6 +955,28 @@ Plus per card: an **anchor** — the figure/memory-image the answer hangs on.
 The deck has **three renderings of the same cards** — never author content
 twice: slides (v-click reveal), this md, and the **audio recall quiz**
 (question → 5–7 s silence → compressed answer; see producing-training-audio).
+Spec v1.1: the quiz is *compiled from `drill_bank.json`* (`scripts/tts_quiz.py`)
+— keep question/answer text TTS-clean (no tables; normalize symbols; the bank
+is the single source).
+
+## Attachment drills (spec v1.1 — performance variants)
+
+Two card types carry an `attachment` and probe a *performance* muscle the
+spoken deck can't:
+
+- **`code_review`** — the attachment is a flawed snippet; the learner reviews
+  it. The snippet comes **from the chapter's failure-modes section** (real bug
+  classes, never synthetic gibberish); the answer's thesis is the review
+  verdict: bug named + severity + the fix — graded against the review rubric.
+  The trap is the "but it works on my machine" defense.
+- **`sketch`** — the attachment is a blank/seeded canvas pointer (whiteboard
+  drill); the learner draws the architecture/flow, the coach grades against a
+  rubric. Design questions stop being verbal-only.
+
+Rules: `attachment.kind` ∈ `code | sketch | figure_ref`; an `attachment.path`
+must resolve to an indexed package asset (`figure_ref` ⇒ figure role, `code`
+⇒ `code.exercise`); `code_review`/`sketch` items REQUIRE an attachment.
+Time budgets stay honest — a review card gets the time a real review takes.
 
 ## The night-before artifact
 
@@ -754,6 +1022,38 @@ caveat present, ends-on-mechanism, filler quotes, one follow-up question.
    facts the learner believed become **trap cards**; genuinely new facts go into
    CANON (append-only) like any other.
 
+## Practice sheets (paper-first courses — `text.practice`)
+
+Some subjects are pen-and-paper: mock exams, case reviews, calculation drills.
+Author them as plain md files in `drills/` (any name that isn't
+`drill_bank.json` or `cheat_sheet.md`) — the exporter ships them with role
+`text.practice` and the manifest's `practice[]` entries carry `{path, title,
+minutes?}`. Rules:
+
+- They are **read-only documents** — the consumer renders them through the
+  chapter pipeline; the drill engine deliberately does *not* gamify them
+- They are derived-from the chapter (like every layer) and cite module IDs
+- A paper-first course may carry ONLY practice sheets + a thin drill bank —
+  that is an honest BUILD SPEC, not a gap
+
+**Worksheet blanks (spec v1.1 additive):** a sheet MAY carry fill-in blanks in
+Anki cloze syntax — `{{c1::$12.0M}}`. Consumers that support them render an
+input field and check learner input against the hidden value; every other
+consumer (print, PDF, plain viewer) shows a blank line. Rules:
+
+- The hidden value MUST tie to the module's verify-script output — the same
+  run that canonized the number (cite the script in the sheet header, as calc
+  drills already do). An answer that exists only in the author's head is the
+  drift bug in disguise
+- Repeat an id to require the same value in several places (one check covers
+  all of them); first value wins
+- Keep real math in `\(...\)` / `$$…$$` — a bare `$` is currency, never a
+  math delimiter (a renderer that eats `$250M … $5M` as one formula is the
+  classic notation-collision failure; the platform's ingest lint now catches
+  it, but don't author it in the first place)
+- The platform's checker is client-side and tolerance-exact for numbers; ids
+  like `c1`… are stable labels, not content
+
 ## Package export (optional — only when exporting a Course Package)
 
 Downstream consumers parse `drill_bank.json`, not the md deck. When packaging, emit
@@ -762,7 +1062,10 @@ verbatim, strong answer split into `thesis / number / caveat / mechanism`, the
 trap + answer, anchor figure path, `time_budget_s`, and the fixed rubric array
 (see `docs/COURSE_PACKAGE_SPEC.md` §4 in the skills repo). Cards keep their
 module ID; each item also needs a concept id from the package manifest.
-Recognition-style items stay banned here too.
+Recognition-style items stay banned here too. Attachment cards (`code_review`,
+`sketch`) carry their `attachment` (`kind` + `path`/`note`) — and are
+**excluded from the compiled audio quiz** (a snippet can't be spoken); the
+quiz compiles from the speakable items only (`scripts/tts_quiz.py`).
 
 ## Common mistakes
 
@@ -845,6 +1148,17 @@ Check this list **before** generating batches and **before** declaring done.
 
 - [ ] **Authored as speech, not converted:** speech-native scripts + a normalization
   layer (symbols → spoken words) BEFORE TTS. TTS'd markdown = robotic fragments.
+- [ ] **Kokoro ignores SSML, emotion tags, ALL-CAPS** — punctuation + voice +
+  `speed` are the only prosody levers; write delivery into the text.
+- [ ] **Freesound licenses vary per sound** — filter CC0 before download; a
+  CC-BY-NC clip inside a shipped package is a license bug.
+- [ ] **Music never under teaching speech** — cues at bookends/segment breaks
+  only; a continuous bed fights the mechanism being learned.
+- [ ] **`loudnorm` upsamples internally** — pin `-ar 24000` after it; use
+  two-pass/linear mode on gap-structured audio (dynamic mode pumps around
+  long silences).
+- [ ] **VAD-trim recordings before WPM metrics** — dead air inflates duration
+  and deflates WPM; whisper.cpp ships Silero VAD (`--vad`).
 - [ ] **Per-sentence synthesis with gaps** for pacing; bigger gaps between sections.
 - [ ] **Voice sample gate** before batch generation.
 - [ ] **Integrity check every file:** `ffprobe` duration + `ffmpeg -f null` decode.
@@ -883,3 +1197,8 @@ Check this list **before** generating batches and **before** declaring done.
 - [ ] **Numbers labeled by provenance:** `[measured]` vs `[order-of-magnitude]` —
   unlabeled environment-specific numbers force the reader to guess whether they
   can reproduce or even trust them.
+- [ ] **Facts carry typed provenance, not recalled citations** — a CANON number
+  sourced from model memory (or a citation that was never fetched) is an
+  invention with good grammar. Only `exec:` (real-run output — stub mode does
+  not count), `src:` (fetched + quoted in `verify/provenance/`), or `user:`
+  (learner material). `make coherence` fails unprovenanced facts.

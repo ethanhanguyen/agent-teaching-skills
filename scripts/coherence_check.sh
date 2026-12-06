@@ -11,6 +11,8 @@
 #      number used in only one file is chapter-local arithmetic; not flagged.)
 #   3. MODULE IDs — every slide deck / drill file should cite its module ID
 #      (M01...) so cross-layer gaps stay greppable.
+#   4. STORY IDs — every S## referenced in chapters/drills/exercises must be
+#      defined in the CANON story bank (no orphan / silently re-used story IDs).
 #
 # This is a mechanical pre-pass, not a proof: review every hit with judgment.
 # Exit 0 = clean, 1 = drift found, 2 = setup problem (no plan / no CANON).
@@ -47,7 +49,8 @@ PAIRS="$(mktemp)"
 BANNED_OUT="$(mktemp)"
 NUM_OUT="$(mktemp)"
 MID_OUT="$(mktemp)"
-trap 'rm -f "$PAIRS" "$BANNED_OUT" "$NUM_OUT" "$MID_OUT"' EXIT
+STORY_OUT="$(mktemp)"
+trap 'rm -f "$PAIRS" "$BANNED_OUT" "$NUM_OUT" "$MID_OUT" "$STORY_OUT"' EXIT
 
 # --- collect artifact files (layers ON) ----------------------------------------
 # exercises/*.md are part of the drift surface (spec v1.1) — their statements
@@ -115,12 +118,27 @@ for f in slides/0*.md drills/*.md exercises/*.md; do
   fi
 done
 
+# --- 4. story IDs — every S## used in a layer must exist in the CANON story bank --
+# Chapters re-telling DIFFERENT stories under the same ID is the classic drift:
+# the bank says S02 = waterfall review, chapter 2 uses S02 for a catch-up error.
+STORY_OUT="$(mktemp)"
+BANK_IDS="$(echo "$CANON" | sed -n 's/^[[:space:]]*[-*][[:space:]]*\(S[0-9][0-9]\):.*/\1/p' | sort -u)"
+USED_IDS="$(grep -hoE '\bS[0-9][0-9]\b' chapters/*.md drills/*.md exercises/*.md 2>/dev/null | sort -u)"
+for id in $USED_IDS; do
+  if ! echo "$BANK_IDS" | grep -qx "$id"; then
+    { echo "DRIFT (story ID $id used in layers but not defined in the CANON story bank):";
+      grep -rln --include='*.md' -e "$id" chapters drills exercises 2>/dev/null | sed 's/^/  /';
+    } | tee -a "$STORY_OUT"
+    FAIL=1
+  fi
+done
+
 # --- receipt -----------------------------------------------------------------------
 write_receipt() {  # $1 = status
   mkdir -p verify
-  python3 - "$1" "$PLAN" "${#FILES[@]}" "$BANNED_OUT" "$NUM_OUT" "$MID_OUT" <<'PYEOF'
+  python3 - "$1" "$PLAN" "${#FILES[@]}" "$BANNED_OUT" "$NUM_OUT" "$MID_OUT" "$STORY_OUT" <<'PYEOF'
 import sys, json, datetime
-status, plan, nfiles, banned_f, num_f, mid_f = sys.argv[1:7]
+status, plan, nfiles, banned_f, num_f, mid_f, story_f = sys.argv[1:8]
 def read(p):
     try:
         return [l.rstrip("\n") for l in open(p, encoding="utf-8") if l.strip()]
@@ -135,6 +153,7 @@ receipt = {
     "banned_synonym_drift": read(banned_f),
     "number_drift": read(num_f),
     "missing_module_ids": read(mid_f),
+    "story_id_drift": read(story_f),
 }
 with open("verify/coherence.json", "w", encoding="utf-8") as f:
     f.write(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")
@@ -149,5 +168,5 @@ if (( FAIL )); then
   exit 1
 fi
 write_receipt pass
-echo "PASS: no banned synonyms, no cross-layer number drift, module IDs present."
+echo "PASS: no banned synonyms, no cross-layer number drift, module IDs present, story IDs grounded."
 exit 0

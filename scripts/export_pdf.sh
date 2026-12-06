@@ -39,6 +39,10 @@ def _stash(m):
     stash.append(m.group(0)); return f"\x00{len(stash)-1}\x00"
 text = re.sub(r"```.*?```", _stash, text, flags=re.S)
 text = re.sub(r"`[^`\n]+`", _stash, text)
+# Cloze blanks ({{id::answer}}) collapse to write-in blanks on paper — the
+# answer must stay in the sheet's own answer-key section. A PDF that prints
+# the answer inside the blank is a leaked key (Tier-honesty rule).
+text = re.sub(r"\{\{[A-Za-z0-9_]+::[^}]*\}\}", "_______", text)
 # Angle-bracket placeholders (<X min>, <Title>) get parsed as raw HTML and
 # silently eaten. Escape everything EXCEPT the few allowed raw tags.
 parts = re.split(r'(</?(?:details|summary|br)\b[^>]*>)', text, flags=re.I)
