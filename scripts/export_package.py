@@ -509,6 +509,10 @@ def main() -> int:
         "tool": {"skills": skills_ref, "exporter": SPEC_VERSION,
                  "transcode": notes or ["none"]},
     }
+    # optional requires block (spec §3) — authored in manifest.src.json,
+    # passed through verbatim; it must ride inside the package_id body
+    if src.get("requires"):
+        manifest["requires"] = src["requires"]
     # package_id = sha256 over the canonical manifest body (the full manifest
     # minus the id itself, json.dumps sort_keys) — spec §2. The publishing
     # platform re-derives exactly this and rejects a package whose id does

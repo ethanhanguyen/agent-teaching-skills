@@ -16,5 +16,7 @@ jobs:
         run: python3 -m py_compile scripts/*.py
       - name: ROLES.json is current (the validator is the source; JSON is its projection)
         run: python3 scripts/emit_roles.py --check
+      - name: Manifest schema is valid JSON
+        run: python3 -c "import json; json.load(open('docs/manifest.schema.json'))"
       - name: Packaging selftest (export → validate gate → bundle)
         run: python3 scripts/selftest.py

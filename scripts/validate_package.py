@@ -95,6 +95,22 @@ def validate(pkg_root: Path, m: dict) -> None:
              f"(knows {SPEC_MAJOR}.{KNOWN_MAX_MINOR}) — unknown roles/types "
              "degrade gracefully (spec §0)")
 
+    # --- optional requires block (spec §3): the creator declares what a
+    # consumer needs to light up every surface; consumers lacking a
+    # capability degrade that surface with an honest note (ADR-012 logic).
+    req = m.get("requires")
+    if isinstance(req, dict):
+        rspec = req.get("spec")
+        if isinstance(rspec, str) and re.fullmatch(r"\d+\.\d+", rspec):
+            rmaj, rmin = (int(p) for p in rspec.split("."))
+            if rmaj != SPEC_MAJOR:
+                err(f"requires.spec {rspec!r} — this consumer accepts major "
+                    f"{SPEC_MAJOR}; a major bump is a coordinated upgrade")
+            elif rmin > KNOWN_MAX_MINOR:
+                warn(f"requires.spec {rspec} is newer than this consumer's "
+                     "vocabulary — unimplemented capabilities degrade "
+                     "gracefully (spec §0)")
+
     # --- course identity
     course = m.get("course") or {}
     cid = course.get("id") or ""

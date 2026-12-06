@@ -142,6 +142,12 @@ Rules:
 
 ## 3. `manifest.json` schema
 
+> An informative JSON Schema for this section lives at
+> `docs/manifest.schema.json` (authoring tools / third-party consumers).
+> The enforced contract remains `scripts/validate_package.py`; the schema
+> is deliberately open-world (role vocabulary lives in `docs/ROLES.json`,
+> not in the schema's enums).
+
 Top level:
 
 | Field | Type | Req | Notes |
@@ -162,6 +168,7 @@ Top level:
 | `labs` | array | SHOULD | one per lab: `{module, notebook, tier, deps[]}` |
 | `exercises` | array | SHOULD (v1.1) | one per code exercise: `{module, concept, statement, tests, tier, deps[]}` — see §7 |
 | `practice` | array | SHOULD (v1.1 draft, additive) | read-only practice sheets rendered by consumers as documents: `{path, title, minutes?}` — minutes are creator-authored; paths must be indexed assets with role `text.practice`. For paper-first courses (calc drills, mock exams, case reviews) the drill engine deliberately does *not* gamify. **Worksheet convention (additive, no new fields):** a sheet MAY carry Anki-cloze blanks `{{id::value}}` (e.g. `{{c1::$12.0M}}`) — consumers that support it extract the id→value map at ingest, render the blank as an input field, and check learner input against it; consumers that don't, render the sheet exactly as before. The hidden value lives in the markdown source only and MUST tie to the module's verify-script output (the sheet's own citation is the authoring-time QA gate — the oracle is parsed FROM the sheet, so sheet and answers cannot drift). Repeat an id to require the same value in several places (first value wins). Leave real math as `\(...\)` / `$$…$$` — a bare `$` is currency, never a math delimiter |
+| `requires` | object | MAY (additive) | `{spec: "1.x", capabilities: ["code.exercise.grader", …]}` — what a consumer needs to light up every surface. Consumers lacking a capability degrade that surface with an honest note (the ADR-012 logic). Unknown capability names are fine — degradation is the contract, not an error |
 | `assets` | array | MUST | full asset index, see below |
 | `verify` | object | SHOULD | `{coherence: {status, path}, lab_qa: {status, path}, exercises: {status, path}, run_at}` |
 | `tool` | object | SHOULD | `{skills: "agent-teaching-skills <version/git-sha>", exporter: "1.1"}` |
