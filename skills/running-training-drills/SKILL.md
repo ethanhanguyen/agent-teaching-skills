@@ -104,6 +104,20 @@ caveat present, ends-on-mechanism, filler quotes, one follow-up question.
    facts the learner believed become **trap cards**; genuinely new facts go into
    CANON (append-only) like any other.
 
+## Practice sheets (paper-first courses — `text.practice`)
+
+Some subjects are pen-and-paper: mock exams, case reviews, calculation drills.
+Author them as plain md files in `drills/` (any name that isn't
+`drill_bank.json` or `cheat_sheet.md`) — the exporter ships them with role
+`text.practice` and the manifest's `practice[]` entries carry `{path, title,
+minutes?}`. Rules:
+
+- They are **read-only documents** — the consumer renders them through the
+  chapter pipeline; the drill engine deliberately does *not* gamify them
+- They are derived-from the chapter (like every layer) and cite module IDs
+- A paper-first course may carry ONLY practice sheets + a thin drill bank —
+  that is an honest BUILD SPEC, not a gap
+
 ## Package export (optional — only when exporting a Course Package)
 
 Downstream consumers parse `drill_bank.json`, not the md deck. When packaging, emit
@@ -112,7 +126,10 @@ verbatim, strong answer split into `thesis / number / caveat / mechanism`, the
 trap + answer, anchor figure path, `time_budget_s`, and the fixed rubric array
 (see `docs/COURSE_PACKAGE_SPEC.md` §4 in the skills repo). Cards keep their
 module ID; each item also needs a concept id from the package manifest.
-Recognition-style items stay banned here too.
+Recognition-style items stay banned here too. Attachment cards (`code_review`,
+`sketch`) carry their `attachment` (`kind` + `path`/`note`) — and are
+**excluded from the compiled audio quiz** (a snippet can't be spoken); the
+quiz compiles from the speakable items only (`scripts/tts_quiz.py`).
 
 ## Common mistakes
 

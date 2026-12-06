@@ -99,7 +99,10 @@ export), derive it **from the deck cards** — question verbatim, strong answer
 split into thesis/number/caveat/mechanism, the trap + its answer, anchor figure
 path, time budget, and the rubric array. One item per card; the card's module
 ID and a concept id from your `concepts[]` are required fields. Recognition-style
-items are banned here exactly as they are in the deck.
+items are banned here exactly as they are in the deck. Attachment cards
+(`code_review`/`sketch`) carry `attachment` (`kind` + indexed `path` or
+inline `note`) — see the drills skill; they are excluded from the compiled
+audio quiz.
 
 ## What gets packaged vs. what stays home
 

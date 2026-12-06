@@ -75,6 +75,27 @@ def load_bank(project: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def select_items(items: list[dict], module: str | None = None
+                 ) -> tuple[dict[str, list[dict]], int]:
+    """Group speakable items by module. Attachment drills (code_review/sketch —
+    the visual/performance variants, spec v1.1) are EXCLUDED: 'review this
+    snippet' spoken into a microphone with no snippet is a broken quiz.
+    Returns (by_module, excluded_count)."""
+    by_module: dict[str, list[dict]] = {}
+    excluded = 0
+    for it in items:
+        if it.get("attachment") or it.get("type") in ("code_review", "sketch"):
+            excluded += 1
+            continue
+        if (it.get("question") or "").strip() and (it.get("answer") or {}).get("thesis"):
+            by_module.setdefault(it.get("module") or "M00", []).append(it)
+    if module:
+        keep = by_module.get(module) or []
+        excluded += sum(len(v) for k, v in by_module.items() if k != module)
+        by_module = {module: keep} if keep else {}
+    return by_module, excluded
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("project", type=Path)
@@ -103,15 +124,13 @@ def main() -> int:
                  "310 MB ONNX bundle once per project (producing-training-audio)")
 
     bank = load_bank(project)
-    items = bank.get("items") or []
-    if args.module:
-        items = [it for it in items if it.get("module") == args.module]
-    by_module: dict[str, list[dict]] = {}
-    for it in items:
-        if (it.get("question") or "").strip() and (it.get("answer") or {}).get("thesis"):
-            by_module.setdefault(it.get("module") or "M00", []).append(it)
+    by_module, excluded = select_items(bank.get("items") or [], args.module)
     if not by_module:
-        sys.exit("error: no drill items with question+thesis found")
+        sys.exit("error: no speakable drill items (question + thesis, no "
+                 "attachment) found" + (f" in {args.module}" if args.module else ""))
+    if excluded:
+        print(f"note: {excluded} attachment drill(s) (code_review/sketch) "
+              "excluded — visual/performance drills don't compile to audio")
 
     kokoro = Kokoro(str(model), str(voices))
     gap_samples = int(args.gap * SAMPLE_RATE)

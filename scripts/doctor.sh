@@ -94,6 +94,8 @@ MANAGED=(
   "scripts/provenance_check.py|scripts/provenance_check.py"
   "scripts/export_pdf.sh|scripts/export_pdf.sh"
   "scripts/lab_qa.py|skills/building-training-labs/scripts/lab-qa-harness.py"
+  "scripts/exercises_qa.py|scripts/exercises_qa.py"
+  "scripts/tts_quiz.py|scripts/tts_quiz.py"
   "PITFALLS.md|skills/creating-training-materials/references/PITFALLS.md"
   "Makefile|templates/Makefile"
 )
@@ -101,7 +103,7 @@ MANAGED=(
 echo "doctor: $PROJ  (skills $GIT_SHA, fix=$FIXMODE)"
 
 # --- 1. scaffold directories ------------------------------------------------------
-for d in chapters drills verify/provenance verify/runs audio/scripts audio/mp3 figures notebooks/src slides/public/figs scripts; do
+for d in chapters drills exercises/tests exercises/solutions verify/provenance verify/runs audio/scripts audio/mp3 figures notebooks/src slides/public/figs scripts; do
   if [[ ! -d "$PROJ/$d" ]]; then
     act "create dir" "$d/"
     (( FIXMODE )) && mkdir -p "$PROJ/$d"

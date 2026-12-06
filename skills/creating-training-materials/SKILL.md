@@ -103,6 +103,10 @@ CANON (append-only) before anything builds on them.
 ### Phase 4 — Verify (non-negotiable)
 
 - Every runnable artifact gets **executed**: compile-all cells, stub-mode run, one real-API smoke test
+- **Exercise batteries get executed** (spec v1.1): `make exercises` — every hidden
+  test file must pass on its reference solution; the receipt is
+  `verify/exercises.json` (`run_mode: real`). Tests that never ran are an
+  unverified claim, exactly like a CANON fact from memory
 - Every generated figure/PDF/slide gets **visually inspected** (render → look)
 - **Sample gate before batch:** generate ONE sample artifact, get learner sign-off, then batch
 - Every claim in the material must be demonstrated by a runnable artifact — or cut
@@ -125,10 +129,11 @@ advancement; its spaced-review rows are ordered weakest-first from the drill log
 ### Phase 6 — Package (optional — export a portable Course Package)
 
 Only after Phase 4's gates pass. Load **packaging-training-package**: author
-`manifest.src.json` (concepts, modules, labs tiers, license) at the project
-root, emit `drills/drill_bank.json`, then run `make package` (exporter +
-validator; spec: `docs/COURSE_PACKAGE_SPEC.md`). A package that fails
-validation does not ship.
+`manifest.src.json` (concepts, modules, labs tiers, `exercises[]`, license) at the
+project root, emit `drills/drill_bank.json`, compile the recall quiz from the
+bank when the audio layer is ON (`make quiz-audio`), then run `make package`
+(exporter + validator; spec: `docs/COURSE_PACKAGE_SPEC.md`). A package that
+fails validation does not ship.
 
 ## Common mistakes
 

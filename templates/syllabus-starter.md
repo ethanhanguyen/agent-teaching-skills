@@ -22,14 +22,17 @@ M02 ──→ M04 ──↗
 
 | Day | Read (L1) | Listen (audio) | Do (L2) | Drill (L3) | Output by end of day |
 |---|---|---|---|---|---|
-| 1 | `chapters/01_*.md` (~X min) | `audio/mp3/m01.mp3` (commute) | `notebooks/n01.ipynb` (predict-first, ~X min) | deck cards M01 (~10 min) | <observable artifact> |
+| 1 | `chapters/01_*.md` (~X min) | `audio/mp3/m01.mp3` (commute) | `notebooks/n01.ipynb` (predict-first, ~X min) or `exercises/M01_*.md` (auto-graded) | deck cards M01 (~10 min) | <observable artifact> |
 | ... | | | | | |
 | N-1 | — no new chapters | mixed quiz mp3 | — | full deck, recorded + scored | every performance answer recorded |
 | N | — | cheat-sheet audio only | — | mock + patch | weak spots re-drilled; night-before one-pager |
 
 **Cell rules:** cite exact file paths + module IDs (`M03`). The learner should
 never have to ask "which file do I use now?" — the answer is always this row.
-PDF copies of the reading material export into `pdf/` (make pdf).
+An exercises-ON module cites its statement (`exercises/M03_*.md`) in the Do
+cell; a paper-first module cites its practice sheet instead of the deck. PDF
+copies are a creator-side print convenience (`make pdf`) — v1.1 packages do
+NOT carry text PDFs (the platform derives them from rendered HTML).
 
 ## Checkpoints (fail → re-drill loop, don't advance)
 

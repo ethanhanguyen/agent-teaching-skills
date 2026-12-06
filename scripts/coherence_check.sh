@@ -50,8 +50,10 @@ MID_OUT="$(mktemp)"
 trap 'rm -f "$PAIRS" "$BANNED_OUT" "$NUM_OUT" "$MID_OUT"' EXIT
 
 # --- collect artifact files (layers ON) ----------------------------------------
+# exercises/*.md are part of the drift surface (spec v1.1) — their statements
+# quote CANON terms/numbers exactly like chapters do
 FILES=()
-for f in chapters/*.md slides/0*.md audio/scripts/*.md drills/*.md; do
+for f in chapters/*.md slides/0*.md audio/scripts/*.md drills/*.md exercises/*.md; do
   [[ -f "$f" ]] && FILES+=("$f")
 done
 if [[ ${#FILES[@]} -eq 0 ]]; then
@@ -70,7 +72,7 @@ if [[ -n "$BANNED" ]]; then
   while IFS= read -r syn; do
     [[ -z "$syn" ]] && continue
     # shellcheck disable=SC2086
-    HITS="$(grep -rnw --include='*.md' -e "$syn" chapters slides drills audio/scripts 2>/dev/null | grep -v "$PLAN" || true)"
+    HITS="$(grep -rnw --include='*.md' -e "$syn" chapters slides drills audio/scripts exercises 2>/dev/null | grep -v "$PLAN" || true)"
     if [[ -n "$HITS" ]]; then
       {
         echo "DRIFT (banned synonym '$syn'):"
@@ -100,8 +102,8 @@ if [[ -n "$DRIFT_OUT" ]]; then
   FAIL=1
 fi
 
-# --- 3. module IDs present in decks/drills ---------------------------------------
-for f in slides/0*.md drills/*.md; do
+# --- 3. module IDs present in decks/drills/exercises -----------------------------
+for f in slides/0*.md drills/*.md exercises/*.md; do
   [[ -f "$f" ]] || continue
   if ! grep -qE 'M[0-9][0-9]' "$f"; then
     { echo "DRIFT (no module ID cited: $f — add 'Module: M0X' so layers stay linkable)"; } | tee -a "$MID_OUT"

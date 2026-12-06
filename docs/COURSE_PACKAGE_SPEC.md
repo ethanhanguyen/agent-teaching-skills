@@ -259,7 +259,9 @@ from MASTER_PLAN (append-only evolution across versions):
   silence → compressed answer assembled from thesis/number/mechanism) —
   `scripts/tts_quiz.py` does this with the same Kokoro stack; per-sentence
   synthesis doubles as the transcript (sentence timings accumulate during
-  synthesis — exact, no forced alignment). Hand-authored quiz audio still
+  synthesis — exact, no forced alignment). Attachment drills (`code_review`/
+  `sketch`) are excluded from the compiled quiz — they are visual/performance
+  drills. Hand-authored quiz audio still
   validates (warn), but the bank is the single source: "never author content
   twice" made mechanical.
 

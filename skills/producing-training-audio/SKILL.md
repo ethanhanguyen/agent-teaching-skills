@@ -103,6 +103,9 @@ thesis + one number + ends on mechanism) → next
   accumulate during synthesis, so `audio/<stem>.transcript.json` is exact with
   no forced-alignment step; the per-question offsets land in
   `audio/<stem>.chapters.json` as scrub landmarks.
+- **Attachment drills don't compile** — `code_review`/`sketch` items are
+  visual/performance drills; `tts_quiz.py` excludes them (a snippet can't be
+  spoken) and says so in its output.
 - **TTS can't make silence** — insert it as zeros during the same per-sentence
   gap assembly you already do. Fixed, even gaps; the learner times their recall
   against them.
@@ -121,7 +124,10 @@ thesis + one number + ends on mechanism) → next
   exact failure the drill layer exists to prevent.
 - **The daily mix** is shuffled and weakest-first (drill CSV log), one file,
   regenerated whenever the log changes materially. This is step 1 of the daily
-  ritual made portable.
+  ritual made portable. Locally this mix is a study-loop artifact you compile;
+  in a shipped package the **consumer** recompiles the daily mix from the drill
+  bank + the learner's own ledger state — a static pre-rendered mix is a
+  convenience, never the mechanism (spec §6).
 
 ## TTS stack (local, open source, verified on macOS)
 
