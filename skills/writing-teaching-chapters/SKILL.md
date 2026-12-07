@@ -89,6 +89,17 @@ shows them, they're optional; this file wins on any conflict.
 
   Prose variations ("Before reading on: …") don't render as interactive
   predict cells — keep the literal prefix when the chapter wants the cell.
+- **Stakeholder 60-second translation** — every **load-bearing concept** gets a
+  contractual block at its **first introduction**, immediately after the
+  paragraph in which the concept is fully built (normally in §3, sometimes §4).
+  Load-bearing = any term you append to the CANON glossary while writing this
+  chapter, plus every term in the chapter's keystone sentence. SKIM-tier terms
+  are exempt. **Emit format is contractual** (mirrors `Predict-first:`): a
+  *standalone paragraph* starting with the exact prefix `In 60 seconds:` — the
+  translation addressed to a non-technical stakeholder, ≤150 words (~60 s at
+  speaking pace), no canon-banned synonyms, at most one analogy + where it
+  breaks. Pass test: a non-technical stakeholder could re-transmit *what it
+  does and why it matters* from the block alone.
 - **Every recommendation carries its boundary.** A chapter should volunteer at
   least three limitations (one per major recommendation section, §3–§7).
 - **Numbers over adjectives** — every claim that can carry a number, carries one.
@@ -98,7 +109,8 @@ shows them, they're optional; this file wins on any conflict.
 - **Word budget:** 3,500–6,000 words core. Rough allocation: cold open + problem
   ≈ 20%, mechanism (+depth) ≈ 35%, worked example ≈ 15%, failures/tradeoffs/
   clinic/spiral ≈ 25%, retrieval + go-deeper ≈ 5%. Extended sections sit outside
-  the core band.
+  the core band. Stakeholder blocks count inside the core band
+  (mechanism allocation).
 - **Misconception selection:** pick the 3–6 that (a) change a real decision or
   (b) actually surfaced in conversations/incidents. Not the ten you can name.
 - **Standalone chapters:** if no curriculum context exists, the spiral bridge
@@ -138,3 +150,4 @@ The chapter's media is selected by the BUILD SPEC and CANON, never by taste:
 | Skipping the "problem before solution" | The reader can't value a solution to a problem they don't feel |
 | Writing without a learner profile | Route to the orchestrator's Phase 1 first |
 | Unlabeled numbers / unreproducible worked examples | Label `[measured]` vs `[order-of-magnitude]`; state the environment |
+| Jargon concept survives the chapter with no stakeholder translation | Add the `In 60 seconds:` block at first introduction (see Rules) |

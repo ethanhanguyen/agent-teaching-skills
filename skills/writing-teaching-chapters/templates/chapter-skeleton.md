@@ -25,6 +25,8 @@ must earn its place.>
 Analogies made precise — state where the analogy breaks. Predict-first prompts at
 key junctures: "Before reading on: what do you think happens if...?">
 
+**In 60 seconds:** *<plain-language translation for a non-technical stakeholder — one per load-bearing concept (CANON glossary terms + keystone terms), at first introduction, ≤150 words, one analogy max + where it breaks>*
+
 ## 4. <The mechanism in depth>
 
 <Depth layer: the parts practitioners argue about. Embed figures at
@@ -67,8 +69,8 @@ no elaboration for length. Omit freely for standalone chapters.>
 <!-- Header "Lab:" line: omit if this chapter ships without a lab — say so. -->
 
 **Say it out loud, no notes:**
-1. <reconstruction prompts — "explain X in Y seconds", not "what does X stand for">
-2. ...
+1. "Explain <concept> to a non-technical stakeholder in 60 seconds" (one per load-bearing concept)
+2. <other reconstruction prompts — not "what does X stand for">
 
 **Traps to expect:** <senior follow-up → compressed model answer> ...
 
