@@ -313,6 +313,18 @@ def transcode_audio(pkg: Path, groups: dict[str, list[Path]], project: Path,
 
 
 # ---------------------------------------------------------------- manifest
+def package_id_for(manifest: dict) -> str:
+    """package_id = sha256 over the canonical manifest body (the full
+    manifest minus the id itself, json.dumps sort_keys) — spec §2. Named
+    function because it is a CROSS-REPO contract: the publishing platform
+    re-derives exactly this (delegating to the vendored copy of this file)
+    and rejects a package whose id does not match. Never inline the recipe —
+    a second copy is how Track A and Track B silently diverge."""
+    body = json.dumps({k: v for k, v in manifest.items() if k != "package_id"},
+                      sort_keys=True)
+    return "sha256:" + hashlib.sha256(body.encode()).hexdigest()
+
+
 def role_for(rel: str) -> str:
     if rel.startswith("assets/audio/"):
         name = Path(rel).name
@@ -513,12 +525,7 @@ def main() -> int:
     # passed through verbatim; it must ride inside the package_id body
     if src.get("requires"):
         manifest["requires"] = src["requires"]
-    # package_id = sha256 over the canonical manifest body (the full manifest
-    # minus the id itself, json.dumps sort_keys) — spec §2. The publishing
-    # platform re-derives exactly this and rejects a package whose id does
-    # not match, so the recipe here and there must stay byte-identical.
-    digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
-    manifest["package_id"] = f"sha256:{digest}"
+    manifest["package_id"] = package_id_for(manifest)
     (pkg / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
                                        encoding="utf-8")
 
