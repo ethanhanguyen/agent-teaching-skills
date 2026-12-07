@@ -19,6 +19,8 @@ time cap per lab, which modules are ON). Each lab cites the chapter sections it
 serves; when an experiment produces a number other layers will repeat, append it
 to CANON Numbers with a fact ID + **typed provenance** — that becomes the *only*
 version any layer may state. If the BUILD SPEC caps or omits labs, honor it.
+Honor the BUILD SPEC's Destination row too: `publish` builds emit the tier
+metadata the packaging skill consumes; `personal` builds skip the publish gates.
 
 A lab-measured CANON fact cites `exec:<path>` where `<path>` is the saved
 measured output (write it to `verify/runs/<label>.json` from the lab cell, or

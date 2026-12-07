@@ -18,7 +18,10 @@ Full methodology: see the **creating-training-materials** skill
 
 Drill cards are **derived from the chapter's retrieval-practice section** and
 its worked numbers — never from memory. Read the master plan's **CANON** +
-**BUILD SPEC** first (deck size, drill intensity, which modules are ON). Card
+**BUILD SPEC** first (deck size, drill intensity, which modules are ON). Honor
+the BUILD SPEC's Destination row: a `publish` build emits the machine-readable
+drill bank with the publish conventions (see "Publish conventions" below);
+a `personal` build may skip the bank unless packaging is wanted. Card
 answers quote canon numbers/terms verbatim and cite the module ID; a trap answer
 that contradicts the chapter is the classic drift bug. The night-before
 one-pager's numbers come from CANON Numbers, full stop. Layer OFF → no deck.
@@ -142,12 +145,27 @@ Downstream consumers parse `drill_bank.json`, not the md deck. When packaging, e
 `drills/drill_bank.json` derived from the deck: one item per card — question
 verbatim, strong answer split into `thesis / number / caveat / mechanism`, the
 trap + answer, anchor figure path, `time_budget_s`, and the fixed rubric array
-(see `docs/COURSE_PACKAGE_SPEC.md` §4 in the skills repo). Cards keep their
-module ID; each item also needs a concept id from the package manifest.
-Recognition-style items stay banned here too. Attachment cards (`code_review`,
+(see `docs/COURSE_PACKAGE_SPEC.md` §4 in the skills repo). Recognition-style
+items stay banned here too. Attachment cards (`code_review`,
 `sketch`) carry their `attachment` (`kind` + `path`/`note`) — and are
 **excluded from the compiled audio quiz** (a snippet can't be spoken); the
 quiz compiles from the speakable items only (`scripts/tts_quiz.py`).
+
+### Publish conventions (the drill bank contract — Destination: publish)
+
+These are contract, not style — a consumer's engine and the packaging
+pre-flight enforce them:
+
+- **Concept ids** — ONE concept per module, `c<module number>.1` (module M03 →
+  concept `c03.1`); every item's `concept` field references these ids. The ids
+  are stable across versions (a consumer's mastery ledger keys on them —
+  renaming orphans learner history).
+- **Item `type`** — every item carries a `type` from the consumer's known set:
+  `free_recall`, `number_meaning`, `mechanism_why`, `contrast`, `scenario`,
+  `trap`. An item without a type degrades to a generic recall card at serve
+  time; on a `publish` build a missing type fails the packaging pre-flight
+  (on `personal` it's strongly recommended — same cost, future-proof).
+- **Item ids** — `D-<MODULE>-<NNN>` (e.g. `D-M01-001`), stable across versions.
 
 ## Common mistakes
 

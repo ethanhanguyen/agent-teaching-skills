@@ -1,12 +1,19 @@
 # Regeneration pipeline — every artifact rebuildable from source.
 # Sources are hand-edited; targets are NEVER hand-edited.
 
+# Destination profile — stamped by scaffold.sh (--dest), mirrors the BUILD
+# SPEC's Destination row in 00_MASTER_PLAN.md. personal (default): `make all`
+# exports PDFs — they are the consumption format. publish: pdf stays off (the
+# platform derives PDFs from rendered HTML) and the package is the deliverable.
+DEST ?= personal
+
 PY ?= uv run --quiet python
 UV_PY := uv run --quiet
 
-.PHONY: notebooks exercises figures audio quiz-audio slides-pdf pdf qa coherence provenance package clean help
+.PHONY: all notebooks exercises figures audio quiz-audio slides-pdf pdf qa coherence provenance package clean help
 
 help:
+	@echo "make all        - qa + coherence, then pdf for personal builds (skipped gracefully when Chrome is missing; always skipped on publish)"
 	@echo "make notebooks   - build .ipynb from notebooks/src/*.py"
 	@echo "make exercises   - run hidden test batteries on reference solutions (exercises_qa.py)"
 	@echo "make figures     - generate all figures from experiment code"
@@ -63,6 +70,30 @@ pdf:
 	  for f in $$g; do [ -f "$$f" ] && files="$$files $$f"; done; done; \
 	[ -n "$$files" ] && ./scripts/export_pdf.sh $$files || \
 	  echo "nothing to export (no chapters/drills/root quickref md yet)"
+
+# `all` = the close-out: verify gates first, then the profile's export step.
+# Package is NEVER in `all` — it needs an authored manifest.src.json; it is a
+# deliberate act under every destination.
+all: qa coherence
+	@if [ "$(DEST)" = "publish" ]; then \
+	  echo "skip: make pdf — Destination: publish (the platform derives PDFs from rendered HTML)"; \
+	else \
+	  CHROME_BIN="$${CHROME:-}"; \
+	  if [ -z "$$CHROME_BIN" ]; then \
+	    for c in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+	             "/Applications/Chromium.app/Contents/MacOS/Chromium" \
+	             "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" \
+	             "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"; do \
+	      [ -x "$$c" ] && CHROME_BIN="$$c" && break; \
+	    done; \
+	  fi; \
+	  [ -n "$$CHROME_BIN" ] || CHROME_BIN="$$(command -v google-chrome || command -v chromium || true)"; \
+	  if [ -n "$$CHROME_BIN" ]; then \
+	    $(MAKE) --no-print-directory pdf; \
+	  else \
+	    echo "skip: make pdf — no Chrome/Chromium found (install Chrome or set CHROME=/path); qa + coherence already passed"; \
+	  fi; \
+	fi
 
 coherence: provenance
 	./scripts/coherence_check.sh .

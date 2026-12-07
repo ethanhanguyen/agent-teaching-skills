@@ -20,3 +20,5 @@ jobs:
         run: python3 -c "import json; json.load(open('docs/manifest.schema.json'))"
       - name: Packaging selftest (export → validate gate → bundle)
         run: python3 scripts/selftest.py
+      - name: Non-deadlock + profile contract lint
+        run: python3 scripts/profile_lint.py

@@ -91,6 +91,43 @@ python3 scripts/validate_package.py <project-dir>/package
 Fix every **error**; review every **warning** (missing transcript, missing QA
 receipts, unbadged export). Iterate until clean.
 
+## Publish profile gates (Destination: publish)
+
+When the BUILD SPEC's Destination row says `publish`, validation is not the
+last step — the **publish pre-flight** is:
+
+```bash
+python3 scripts/publish_preflight.py <project-dir>
+```
+
+It runs the validator first (its errors fail here too), then enforces the
+stricter publish contract: every drill item carries a known `type` (the
+validator only warns — an untyped item degrades to a generic recall card at
+serve time), and the id contracts hold (`c<module#>.<n>` concepts numbering
+from `.1`, `M<nn>` modules, `D-<MODULE>-<NNN>` items). Failures print in plain
+language with a fix hint — a creator who cannot read a schema must still be
+able to fix the cause. The validator also rejects unknown material roles, so
+the role criteria are enforced mechanically; consult `ROLES.json`
+(`scripts/emit_roles.py` regenerates it) rather than guessing.
+
+A publish build ships only when the pre-flight exits 0. On `personal`,
+packaging itself is optional and this section does not apply.
+
+## Revisions (v2 and beyond)
+
+Republishing an existing course? That is the revise route
+(creating-training-materials → references/REVISION.md), not a fresh build.
+Packaging-side, three mechanical facts change:
+
+- `course.version` bumps by exactly 1 — republishing under a shipped version
+  is rejected as "same version, different content";
+- `course.previous_version` records the lineage (the platform seeds it from
+  its own state; a local revision sets it by hand);
+- concept/module ids are immutable across versions — verify with
+  `python3 scripts/revision_check.py <previous-manifest> <project-dir>`
+  before bundling. Assets are content-addressed, so the delta republish
+  carries only what changed (a one-line fix republishes kilobytes).
+
 ## Drill bank (usually your only real authoring work)
 
 A consumer's drill engine runs on `drill_bank.json`, not your md deck. If
@@ -134,3 +171,4 @@ builds don't ship them (`--include-masterplan` opts back in explicitly).
 | Packaging a test battery that never ran (v1.1) | `scripts/exercises_qa.py` first — `verify/exercises.json` or the package ships unbadged with a warning |
 | Hand-carrying 00_MASTER_PLAN.md or text PDFs into the package (v1.1) | Don't — the manifest carries the plan's projections; PDFs are platform-derived. Both warn; the exporter excludes them by default |
 | Re-authoring quiz audio from memory (v1.1) | Compile it from the bank: `scripts/tts_quiz.py` — verbatim by construction |
+| Republishing a revision without a version bump/lineage | `scripts/revision_check.py` fails the publish — bump `course.version`, set `previous_version`, keep concept/module ids |

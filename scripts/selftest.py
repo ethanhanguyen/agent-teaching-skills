@@ -22,13 +22,32 @@ EXPORT = HERE / "export_package.py"
 VALIDATE = HERE / "validate_package.py"
 
 
-def make_project(root: Path, *, broken: bool) -> Path:
-    """A minimal but spec-valid project (one module, one chapter, syllabus)."""
+def make_project(root: Path, *, broken: bool = False,
+                 strict_bad: bool = False) -> Path:
+    """A minimal but spec-valid project (one module, one chapter, syllabus,
+    typed drill bank)."""
     (root / "chapters").mkdir(parents=True)
     (root / "chapters" / "01_intro.md").write_text(
         "# Intro\n\nA short chapter body.\n", encoding="utf-8")
     (root / "01_SYLLABUS.md").write_text(
         "# Syllabus\n\n- Day 1: Intro\n", encoding="utf-8")
+    (root / "drills").mkdir(parents=True)
+    if strict_bad:
+        # publish-profile violations: an untyped item (validator only warns)
+        # and an item id outside the D-<MODULE>-<NNN> contract
+        items = [{"id": "item-1", "module": "M01", "concept": "c01.1",
+                  "question": "No type, bad id",
+                  "answer": {"thesis": "x"}, "time_budget_s": 90}]
+    else:
+        items = [{"id": "D-M01-001", "module": "M01", "concept": "c01.1",
+                  "type": "free_recall",
+                  "question": "Reconstruct the core mechanism of intro.",
+                  "answer": {"thesis": "x", "caveat": "y"},
+                  "time_budget_s": 90, "rubric": ["thesis-first"]}]
+    (root / "drills" / "drill_bank.json").write_text(
+        json.dumps({"course_id": "selftest-course", "version": 1,
+                    "items": items}, indent=2),
+        encoding="utf-8")
     modules = [{"id": "M01", "title": "Intro", "scope": "intro",
                 "depth": "master", "concepts": ["c01.1"]}]
     if broken:
@@ -55,6 +74,12 @@ def make_project(root: Path, *, broken: bool) -> Path:
 def run_export(project: Path, *extra: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(EXPORT), str(project), *extra],
                           capture_output=True, text=True)
+
+
+def run_revision(prev: Path, new: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(HERE / "revision_check.py"), str(prev), str(new)],
+        capture_output=True, text=True)
 
 
 def bundle_name(project: Path) -> Path:
@@ -97,6 +122,100 @@ def main() -> int:
             failures.append(f"--force export failed: {r.stderr}")
         elif not bundle_name(broken).is_file():
             failures.append("--force did not bundle")
+
+        # 4. publish pre-flight: golden package passes strictly
+        pre = subprocess.run(
+            [sys.executable, str(HERE / "publish_preflight.py"), str(golden)],
+            capture_output=True, text=True)
+        if pre.returncode != 0:
+            failures.append(f"publish pre-flight rejected the golden "
+                            f"package:\n{pre.stdout or pre.stderr}")
+
+        # 5. publish pre-flight: untyped item + bad item id fail with fix hints
+        strict = make_project(tmp / "strict_bad", strict_bad=True)
+        run_export(strict)
+        pre = subprocess.run(
+            [sys.executable, str(HERE / "publish_preflight.py"), str(strict)],
+            capture_output=True, text=True)
+        out = pre.stdout + pre.stderr
+        if pre.returncode == 0:
+            failures.append("publish pre-flight passed an untyped/bad-id "
+                            "drill bank — the strict gate did not bite")
+        for needle in ("missing `type`", "id is not D-<MODULE>-<NNN>"):
+            if needle not in out:
+                failures.append(f"publish pre-flight output lacks fix hint "
+                                f"{needle!r}")
+
+        # 6. publish pre-flight: no package yet → actionable error, not a crash
+        bare = make_project(tmp / "bare", broken=False)
+        pre = subprocess.run(
+            [sys.executable, str(HERE / "publish_preflight.py"), str(bare)],
+            capture_output=True, text=True)
+        if pre.returncode == 0 or "make package" not in (pre.stdout + pre.stderr):
+            failures.append("publish pre-flight without a package did not "
+                            "fail with the export hint")
+
+        # 7. revision_check: a legal revision (bump + lineage + append) passes
+        prev_manifest = golden / "package" / "manifest.json"
+        revised = make_project(tmp / "revised", broken=False)
+        src = json.loads((revised / "manifest.src.json").read_text())
+        src["course"]["version"] = 2
+        src["course"]["previous_version"] = 1
+        src["concepts"].append({"id": "c01.2", "title": "intro, applied",
+                                "module": "M01", "depth": "framework"})
+        src["modules"][0]["concepts"].append("c01.2")
+        (revised / "manifest.src.json").write_text(json.dumps(src, indent=2),
+                                                   encoding="utf-8")
+        rc = run_revision(prev_manifest, revised)
+        if rc.returncode != 0:
+            failures.append(f"revision_check rejected a legal revision:\n"
+                            f"{rc.stdout or rc.stderr}")
+
+        # 8. revision_check: concept rename + missing bump fail, with reasons
+        badrev = make_project(tmp / "badrev", broken=False)
+        src = json.loads((badrev / "manifest.src.json").read_text())
+        src["concepts"][0]["id"] = "c01.9"
+        src["modules"][0]["concepts"] = ["c01.9"]
+        (badrev / "manifest.src.json").write_text(json.dumps(src, indent=2),
+                                                  encoding="utf-8")
+        rc = run_revision(prev_manifest, badrev)
+        out = rc.stdout + rc.stderr
+        if rc.returncode == 0:
+            failures.append("revision_check passed a concept rename without "
+                            "a version bump — the id-stability gate did not bite")
+        for needle in ("orphans learner history", "did not increase"):
+            if needle not in out:
+                failures.append(f"revision_check output lacks the reason "
+                                f"{needle!r}")
+
+        # 9. scaffold profile: personal default + publish stamp + Makefile
+        #    routing (DEST stamp, PDF-exports row follows the destination)
+        scaf = HERE / "scaffold.sh"
+        for dest, expect_dest, expect_pdf in (
+                (None, "personal", "on (default"),
+                ("publish", "publish", "off — the platform derives")):
+            proj = tmp / f"scaf_{dest or 'default'}"
+            cmd = ["bash", str(scaf), str(proj), "Scaf Test"]
+            if dest:
+                cmd += ["--dest", dest, "--approvals", "design-gate"]
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            if r.returncode != 0:
+                failures.append(f"scaffold ({dest or 'default'}) failed: "
+                                f"{r.stderr or r.stdout}")
+                continue
+            plan = (proj / "00_MASTER_PLAN.md").read_text()
+            mk = (proj / "Makefile").read_text()
+            if f"| Destination | {expect_dest} |" not in plan:
+                failures.append(f"scaffold ({dest or 'default'}): "
+                                "Destination row wrong")
+            if f"DEST ?= {expect_dest}" not in mk:
+                failures.append(f"scaffold ({dest or 'default'}): Makefile "
+                                "DEST stamp wrong")
+            if expect_pdf not in plan:
+                failures.append(f"scaffold ({dest or 'default'}): PDF exports "
+                                "row does not follow the destination")
+            if dest and "| Approvals | design-gate |" not in plan:
+                failures.append("scaffold (publish): Approvals row wrong")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -105,7 +224,8 @@ def main() -> int:
             print(f"FAIL: {f}", file=sys.stderr)
         return 1
     print("selftest OK — golden bundles green; invalid refuses without "
-          "--force; --force bundles loudly")
+          "--force; --force bundles loudly; publish pre-flight strict "
+          "and hinted; revisions id-stable; scaffold profile sane")
     return 0
 
 

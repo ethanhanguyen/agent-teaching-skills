@@ -1,10 +1,33 @@
 #!/usr/bin/env bash
 # scaffold.sh — bootstrap a training-material project for any topic in minutes.
-# Usage: scaffold.sh <target-dir> "<topic name>"
+# Usage: scaffold.sh <target-dir> "<topic name>" [--dest personal|publish] [--approvals interactive|design-gate]
 set -euo pipefail
 
-TARGET="${1:?usage: scaffold.sh <target-dir> \"<topic>\"}"
-TOPIC="${2:?usage: scaffold.sh <target-dir> \"<topic>\"}"
+TARGET="${1:?usage: scaffold.sh <target-dir> \"<topic>\" [--dest personal|publish] [--approvals interactive|design-gate]}"
+TOPIC="${2:?usage: scaffold.sh <target-dir> \"<topic>\" [--dest personal|publish] [--approvals interactive|design-gate]}"
+shift 2
+
+# Destination profile — the BUILD SPEC's Destination/Approvals rows; the
+# orchestrator and every sub-skill read them. Defaults keep the standalone,
+# self-consumed case zero-config (personal + interactive).
+DEST="personal"
+APPROVALS="interactive"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dest) DEST="${2:?--dest needs a value}"; shift 2 ;;
+    --approvals) APPROVALS="${2:?--approvals needs a value}"; shift 2 ;;
+    *) echo "unknown argument: $1 (expected --dest/--approvals)" >&2; exit 2 ;;
+  esac
+done
+case "$DEST" in
+  personal|publish) ;;
+  *) echo "--dest must be personal|publish (got: $DEST)" >&2; exit 2 ;;
+esac
+case "$APPROVALS" in
+  interactive|design-gate) ;;
+  *) echo "--approvals must be interactive|design-gate (got: $APPROVALS)" >&2; exit 2 ;;
+esac
+
 SRC="$(cd "$(dirname "$0")/.." && pwd)"   # repo root
 
 mkdir -p "$TARGET"
@@ -18,8 +41,43 @@ mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,mo
 # Templates
 cp "$SRC/templates/master-plan-starter.md" 00_MASTER_PLAN.md
 cp "$SRC/templates/syllabus-starter.md" 01_SYLLABUS.md
+
+# Write the destination profile into the contract (placeholder rows → values).
+python3 - "00_MASTER_PLAN.md" "$DEST" "$APPROVALS" <<'PYEOF'
+import sys
+plan, dest, approvals = sys.argv[1], sys.argv[2], sys.argv[3]
+pdf_default = ("on (default — the personal consumption format; `make all` "
+               "skips it gracefully when Chrome is missing)"
+               if dest == "personal" else
+               "off — the platform derives PDFs from rendered HTML")
+t = open(plan).read()
+t = t.replace("| Destination | <destination> |", f"| Destination | {dest} |")
+t = t.replace("| Approvals | <approval-mode> |", f"| Approvals | {approvals} |")
+t = t.replace("| PDF exports | <pdf-default> |", f"| PDF exports | {pdf_default} |")
+missing = [tok for tok in ("<destination>", "<approval-mode>", "<pdf-default>")
+           if tok in t]
+if missing:
+    sys.exit(f"scaffold: profile placeholders missing from the master-plan "
+             f"template: {missing}")
+open(plan, "w").write(t)
+PYEOF
+
 cp "$SRC/skills/writing-teaching-chapters/templates/chapter-skeleton.md" chapters/01_first_ch.md
 cp "$SRC/templates/Makefile" Makefile
+
+# Stamp the profile into the Makefile — its `all` target routes by it.
+if grep -q "DEST ?= personal" Makefile; then
+  if [ "$DEST" != "personal" ]; then
+    python3 - "Makefile" "$DEST" <<'PYEOF'
+import sys
+m = open(sys.argv[1]).read()
+open(sys.argv[1], "w").write(m.replace("DEST ?= personal",
+                                       f"DEST ?= {sys.argv[2]}"))
+PYEOF
+  fi
+else
+  echo "scaffold: DEST stamp missing from the Makefile template" >&2; exit 1
+fi
 cp "$SRC/skills/building-training-labs/scripts/lab-qa-harness.py" scripts/lab_qa.py
 cp "$SRC/scripts/exercises_qa.py" scripts/exercises_qa.py
 cp "$SRC/scripts/tts_quiz.py" scripts/tts_quiz.py
@@ -162,15 +220,19 @@ Built with the [training-materials](https://github.com/ethanhanguyen/agent-teach
 - \`notebooks/\` — FAFO labs (run after reading; \`make notebooks\` to build)
 - \`exercises/\` — auto-graded code exercises (\`make exercises\`; statement + hidden tests + reference solution)
 - \`figures/\` — visual anchors (make_figures.py)
-- \`slides/\` — Slidev rehearsal decks (optional — hosted builds default OFF)
+- \`slides/\` — Slidev rehearsal decks (optional — publish builds default OFF)
 - \`audio/\` — narrated lessons + recall quiz (compiled from the drill bank) + drill loop
 - \`drills/\` — drill deck + cheat sheet
 
 ## Quick start
 \`\`\`bash
 uv sync && uv run --with jupyterlab jupyter lab   # labs
-make notebooks figures exercises qa coherence pdf # build + verify + export PDFs
+make notebooks figures exercises                  # per-layer rebuilds
+make all                                          # close-out: qa + coherence + pdf (pdf auto-skipped on publish / no Chrome)
 \`\`\`
+Profile: Destination=$DEST / Approvals=$APPROVALS in the BUILD SPEC
+(personal/interactive is the default; publish makes packaging + pre-flight
+validation part of done).
 Fill \`00_MASTER_PLAN.md\` first — it is the contract. The syllabus routes you
 through everything else, day by day.
 EOF

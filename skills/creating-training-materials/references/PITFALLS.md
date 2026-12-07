@@ -10,7 +10,9 @@ Check this list **before** generating batches and **before** declaring done.
 - [ ] **Long jobs (>5 min) unchunked?** Background job runners kill at their timeout —
   mid-write. Split into parallel small jobs; log progress; verify after each.
 - [ ] **Sample gate skipped?** Generate ONE sample artifact → learner sign-off →
-  *then* batch. Mass regeneration with an unapproved voice/style is a wasted cycle.
+  *then* batch (headless: record the sample as the sign-off candidate in the
+  build report — the review gate signs off after the build). Mass regeneration
+  with an unapproved voice/style is a wasted cycle.
 - [ ] **Stale artifacts next to fresh ones?** Delete aggressively or version names;
   confusion is guaranteed otherwise.
 - [ ] **`.gitignore` from commit one:** `.env`, models, node_modules, MP3s, PNGs,

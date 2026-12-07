@@ -83,3 +83,13 @@ make package                        # when you want the exportable artifact
 The regeneration work (transcription, drill bank, receipts) is per-project and
 deliberately explicit — it reruns the gates that make the material trustworthy
 instead of silently trusting old outputs.
+
+## Destination profile (added after the conventions lock)
+
+Master plans authored before the profile existed carry no `Destination` /
+`Approvals` rows. That is fine: **the default is `personal` / `interactive`**
+— a project without the rows behaves exactly as it always did (packaging
+optional). To publish an old project, add the two rows to its BUILD SPEC
+table (`publish` + the approvals mode you use) and follow the packaging
+skill's publish gates; doctor.sh never rewrites a master plan, so the rows
+are a deliberate, per-project decision.

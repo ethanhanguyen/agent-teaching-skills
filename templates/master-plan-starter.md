@@ -28,14 +28,31 @@ go deeper on demand. **Time:** <N days, ~X min/day>.
 | Labs | <count> × ≤<min> each (≈ 30% of daily budget) | daily minutes |
 | Layers ON | <figures / slides / audio / labs / exercises / chapters / quickref> | format preferences |
 | Layers OFF — skip that skill | <...> | format preferences |
-| PDF exports | <on/off — creator-side print convenience (`make pdf`); v1.1 packages do NOT carry text PDFs, the platform derives them from rendered HTML> | reading preference (phone/print/no-terminal learners) |
+| PDF exports | <pdf-default> | reading preference (phone/print/no-terminal learners) |
 | Drill intensity | <deck size, mock count, ritual length> | performance moment + days |
+| Destination | <destination> | who consumes the output |
+| Approvals | <approval-mode> | who signs off samples |
 | Story → module map | <S01→M03, ...> | evidence inventory |
 
 Defaults the orchestrator applies unless you override: ≤2 days → drill-first
 (chapters skim-only), 3–7 days → 1 chapter/day at Framework depth, >14 days →
 Master depth with recorded performance artifacts. Anything not in the Layers ON
 list is OFF — its skill is skipped entirely.
+
+**Destination** defaults to `personal`: the output is consumed by you, locally —
+packaging (Phase 6) is optional and receipts stay minimal. `publish` means the
+output must cross a validation boundary (a platform ingest, another consumer):
+packaging + pre-flight validation are part of done, and the publish conventions
+apply (stable concept/module IDs, typed drill items — see the packaging skill).
+**Approvals** defaults to `interactive` (a human in this session signs off
+sample artifacts); `design-gate` marks a headless build — sign-offs resolve
+from the recorded approval artifacts (the platform's review gate) and the agent
+never blocks on a question no human can answer.
+
+PDF exports follow the profile too: `on` for `personal` (the consumption
+format — `make all` exports them, skipping gracefully when Chrome is missing),
+`off` for `publish` (the platform derives PDFs from rendered HTML; packages do
+not carry text PDFs).
 
 ## CANON (single source of truth — every layer reads this, never invents)
 

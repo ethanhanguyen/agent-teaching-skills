@@ -11,20 +11,33 @@ A chapter is a **teaching session, not a reference page**. Core principle:
 *compression only works after expansion* — build the mechanism from zero, earn
 every conclusion, then let the reader compress it themselves.
 
-**Before writing — confirm the learner profile exists** (performance moment,
-real level, evidence inventory). Missing it? Route to
+**Before writing — validate the learner profile exists** (performance moment,
+real level, evidence inventory) — read it from the master plan, don't ask.
+Missing it? Route to
 **creating-training-materials** Phase 1 first — a chapter written without a
 learner diagnosis is written for nobody.
 
 Skeleton template: [templates/chapter-skeleton.md](templates/chapter-skeleton.md)
 Full methodology: see the **creating-training-materials** skill
 
+## Interaction contract (non-deadlock)
+
+This skill runs inside the orchestrator's Interaction contract
+(creating-training-materials): never block on a question no human can answer —
+resolve from the master plan + BUILD SPEC, record the decision in the build
+report. The learner-profile check above is a *validation*, never an ask; with
+`approvals: design-gate` any sample-related sign-off uses the recorded-candidate
+pattern (produce one, record its path, continue).
+
 ## Source contract
 
 Chapters are the **upstream for every drill layer** — slides, audio, drills, and
 figures derive from what you write here. Before writing: read the master plan's
 **CANON** section (keystone, glossary, canonical numbers, story bank, module IDs)
-and **BUILD SPEC** (this chapter's depth target and word cap). Use canon terms
+and **BUILD SPEC** (this chapter's depth target and word cap). Honor the BUILD
+SPEC's Destination row: a `publish` build follows the publish conventions
+(stable module IDs, contractual emit format — see the packaging skill); a
+`personal` build is identical minus the packaging gates. Use canon terms
 verbatim (banned synonyms are drift), cite the module ID (`Module: M03`) in the
 header, and append any new load-bearing number/term to CANON (append-only) as
 you write. If the BUILD SPEC says chapters are skim-only or off, write to that

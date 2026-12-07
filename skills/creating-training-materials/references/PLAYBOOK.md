@@ -108,5 +108,7 @@ how the same system produces a right-sized build for a 2-day cram and a
 3. Any claim not demonstrated by a runnable artifact? → demo it or cut it
 4. Any job >5 min unchunked? → split it
 5. Sample gate before any mass generation? → one sample, sign-off, then batch
+   (headless/`design-gate`: record the sample as the sign-off candidate — the
+   orchestrator's Interaction contract)
 6. Any number/term in a downstream layer not in CANON? → fix or append to CANON
 7. BUILD SPEC derived and written into the master plan? → sub-skills read it, layers OFF stay off

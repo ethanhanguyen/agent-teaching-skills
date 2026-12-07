@@ -61,6 +61,19 @@ cd agent-teaching-skills && ./scripts/install.sh
 # (glossary, numbers, module IDs) keeps every layer coherent — then build layers
 ```
 
+**The destination profile** (BUILD SPEC rows `Destination` / `Approvals`,
+default `personal` / `interactive`): a `personal` build is self-consumed
+locally — packaging is optional and `make all` closes out with PDF exports
+(skipped gracefully when Chrome is missing). A `publish` build must cross a
+validation boundary — packaging + `scripts/publish_preflight.py` are part of
+done, PDF exports default off (the platform derives them), and the publish
+conventions apply (stable concept/module IDs, typed drill items).
+`--approvals design-gate` marks a headless build (the platform's build
+runner): sign-offs resolve from recorded approvals and the agent never blocks
+on a question. Revising an already-published course is its own route — see
+**creating-training-materials → references/REVISION.md** (immutable IDs,
+version bump + lineage, `scripts/revision_check.py`).
+
 Then, in an agent session: *"create training materials for \<topic\>"* — the
 orchestrator skill runs the phases: **Diagnose → Design → Build → Verify → Drill.**
 

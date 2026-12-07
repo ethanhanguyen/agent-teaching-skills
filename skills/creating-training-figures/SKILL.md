@@ -18,7 +18,10 @@ Full methodology: see the **creating-training-materials** skill
 
 Figures are generated **from real lab data** (never invented) and their
 annotations carry CANON facts. Read the master plan's **CANON** + **BUILD SPEC**
-first (figures ON?, which modules, one killer failure-figure per module). Titles
+first (figures ON?, which modules, one killer failure-figure per module). Honor
+the BUILD SPEC's Destination row: `publish` builds follow the packaging skill's
+asset rules (indexed, data-carrying files); `personal` builds skip the publish
+gates. Titles
 and callouts quote canon numbers verbatim — a figure asserting a number that
 isn't in CANON gets the number appended to CANON (with its source) or gets
 fixed. Honest-annotation rule and canon are the same rule.
@@ -68,8 +71,8 @@ figure. One or two knobs per figure — a dashboard is not a teaching figure.
 
 Each module gets **one figure that shows the failure** — not the happy path.
 Example: a chunking "ribbon" where the answer sentence is visibly cut in half by
-chunk windows. Learners recall the *shape of the failure* under pressure. Ask per
-module: "what does the core failure *look like*?" — then draw exactly that.
+chunk windows. Learners recall the *shape of the failure* under pressure. Decide
+per module: "what does the core failure *look like*?" — then draw exactly that.
 
 ## Visual QA (mandatory, non-negotiable)
 

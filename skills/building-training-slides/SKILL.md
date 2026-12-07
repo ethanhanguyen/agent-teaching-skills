@@ -13,10 +13,9 @@ loud, then reveal the strong answer. Active recall built into the medium.
 
 > **Spec v1.1 status: optional/legacy.** Slides carry no learner muscle —
 > consumers render drill decks natively from the drill bank (the package spec
-> non-goal stands: no slide SPA ships). Hosted builds (the platform's Track A
-> wizard) default this layer OFF; local skills builds keep it as a creator
-> rehearsal artifact. Skip this skill entirely unless the BUILD SPEC turns
-> slides ON.
+> non-goal stands: no slide SPA ships). Destination: publish defaults this
+> layer OFF; personal builds keep it as a creator rehearsal artifact. Skip
+> this skill entirely unless the BUILD SPEC turns slides ON.
 
 Engine: **Slidev** (MIT, markdown = source of truth, Mermaid built in,
 presenter mode, PDF/PNG export). Methodology context:

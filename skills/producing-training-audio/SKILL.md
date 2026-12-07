@@ -15,7 +15,10 @@ principle: **audio must be authored as speech, not converted from text.**
 
 Audio scripts are **derived from the module's chapter**, re-authored as speech —
 never from memory, never TTS'd prose. Read the master plan's **CANON** +
-**BUILD SPEC** first (audio ON? one file per module? target duration?). Spoken
+**BUILD SPEC** first (audio ON? one file per module? target duration?). Honor
+the BUILD SPEC's Destination row: `publish` builds emit Opus derivatives +
+transcripts to the packaging skill's contract; `personal` builds skip the
+publish gates. Spoken
 numbers are canon numbers verbatim — the normalization layer converts *symbols*
 to spoken words, never *facts* to new numbers. Cite the module ID in the script
 header. Layer OFF means no narrated lessons, no recall quiz, no drill loop.
@@ -241,13 +244,22 @@ a naive listener, 90 seconds, from memory."* Scored by the identical rubric —
 the naive listener is the point: it forces mechanism over jargon. Cheapest
 high-value exercise in the system; zero new infrastructure.
 
+## Interaction contract (non-deadlock)
+
+This skill runs inside the orchestrator's Interaction contract
+(creating-training-materials): never block on a question no human can answer —
+resolve from the master plan + BUILD SPEC, record the decision in the build
+report. With `approvals: design-gate`, every "learner picks / sign-off" step
+becomes the recorded-candidate pattern: produce ONE sample, record its path in
+the build report, continue.
+
 ## Common mistakes
 
 | Mistake | Fix |
 |---|---|
 | TTS-ing markdown with symbols/tables | Write speech-native scripts + normalization layer |
 | Flat robotic pacing | Per-sentence synthesis with gaps; pick a quality voice via sample gate |
-| Batch generation before voice sign-off | One sample, learner picks, then batch |
+| Batch generation before voice sign-off | One sample, learner picks, then batch. Headless (`design-gate`): produce ONE sample, record its path as the sign-off candidate in the build report, then batch — the review gate signs off after the build |
 | Long TTS jobs in one process | One module per job; verify after each; string-only args |
 | No integrity check | `ffprobe` duration + `ffmpeg -f null` decode check per file |
 | Recall quiz with no recall gap (TTS "ate" the pause) | Insert zero-silence during gap assembly; fixed, even gaps |

@@ -1,6 +1,6 @@
 ---
 name: creating-training-materials
-description: Use when the user asks to create training material, teaching material, a study plan, course, tutorial, exam prep, interview prep, learning curriculum, or onboarding docs — or when existing training/learning material is criticized as too shallow, too compressed, "just a cheat sheet", or not working as a teaching session. Also use when the user says "teach me X properly" or "build a curriculum for X".
+description: Use when the user asks to create training material, teaching material, a study plan, course, tutorial, exam prep, interview prep, learning curriculum, or onboarding docs — or when existing training/learning material is criticized as too shallow, too compressed, "just a cheat sheet", or not working as a teaching session. Also use when the user says "teach me X properly" or "build a curriculum for X". Also use when asked to revise, update, or republish an existing course — e.g. from a failure heatmap, a beyond-scope digest, or creator revision notes.
 ---
 
 # Creating Training Materials
@@ -13,6 +13,18 @@ understanding before compression, and make every claim runnable.**
 
 Full methodology: [references/PLAYBOOK.md](references/PLAYBOOK.md)
 Tool pitfalls and pre-flight checks: [references/PITFALLS.md](references/PITFALLS.md)
+
+## Route: build or revise?
+
+- **No existing course** → the Workflow below (Diagnose → Design → Build →
+  Verify → Drill → Package).
+- **An existing course needs a revision** — a failure-heatmap digest, a
+  beyond-scope log, creator revision notes, or "update/republish course X" →
+  the **revise route**: read
+  [references/REVISION.md](references/REVISION.md) and follow it. Same gates
+  at full strength, append-only CANON, immutable concept/module ids, version
+  bump + lineage — never a from-scratch rebuild over a published course
+  (renamed ids orphan learner history; `scripts/revision_check.py` enforces).
 
 ## The five layers (each has ONE job)
 
@@ -40,6 +52,7 @@ Get explicit answers to:
 4. **Format preferences** (docs / notebooks / slides / audio?) — ask AFTER deriving the recommended plan below; the question confirms a proposal, it doesn't open a from-scratch choice
 5. **Available evidence:** the learner's real projects, numbers, war stories
 6. **Destination directory:** where the project lives (scaffold.sh target). Ask explicitly; propose a default like `~/<topic-slug>` and confirm.
+7. **Destination + approvals (the profile):** who consumes the output, and who signs off samples. `personal` (default): self-consumed locally — packaging is optional. `publish`: the output must cross a validation boundary (a platform ingest, another consumer) — packaging + pre-flight validation are part of done. `interactive` (default): a human in this session signs off sample artifacts; `design-gate`: a recorded approval artifact does (headless builds — see the Interaction contract below). Propose the defaults and let the user confirm in the same single reply as the layer table; in a headless run, resolve both from the pre-supplied BUILD SPEC/DIAGNOSIS and record the resolution in the build report.
 
 **Layer defaults — derive, then confirm (never ask the user to decide from scratch).**
 After Q1–3 + Q5 are answered, classify every performance behavior and derive
@@ -67,7 +80,9 @@ Layer ON/OFF defaults (extends the Phase-2 depth rules):
   exercises. A course whose "lab" would be a code notebook for a non-code
   domain is a form error — the bench is the domain's rehearsal surface
 - chapters: OFF only if ≤2 days (drill-first) — existing rule
-- slides: OFF (hosted builds) — existing rule
+- slides: OFF when Destination is `publish` — a publish consumer renders drills
+  natively from the drill bank; a personal build may switch slides ON as a
+  rehearsal artifact
 - audio: OFF unless the learner declared a commute/mobile context or asked
 - quickref: ON when the plan has a performance morning
 - **Tier honesty:** if the consumer is offline/print-first, every T1/T2
@@ -86,7 +101,8 @@ with "override any row in your reply" as the only ask.
   >14: Master depth + recorded artifacts) · daily minutes → chapter word caps
   (≈ reading minutes × 200 wpm) and lab count (labs ≈ 30% of budget) ·
   format preferences → layers ON/OFF (an OFF layer means its skill is skipped) ·
-  level → explain-from-zero density · evidence inventory → story→module map
+  level → explain-from-zero density · evidence inventory → story→module map ·
+  destination + approvals → the profile rows (Destination / Approvals)
 - Build the **evidence inventory** (story bank): project → numbers → story per topic
 - Write the **measurable mastery definition** (observable behaviors with numbers)
 - Pick the **keystone mental model**: one sentence that organizes the whole domain
@@ -119,7 +135,7 @@ row — never silently missing.
 | FAFO labs (L2) | **building-training-labs** |
 | Code exercises (L2, spec v1.1) | **building-training-labs** (its exercises section; `scripts/exercises_qa.py` for the receipt) |
 | Figures/diagrams (L4) | **creating-training-figures** |
-| Slide decks (L3) | **building-training-slides** (optional/legacy — hosted builds default OFF) |
+| Slide decks (L3) | **building-training-slides** (optional/legacy — Destination: publish defaults OFF) |
 | Audio + drill loop (L3) | **producing-training-audio** (quiz audio compiles from the drill bank) |
 | Drill deck + cheat sheet (L3) | **running-training-drills** |
 
@@ -172,14 +188,42 @@ the mastery bar, re-measure. The retention layer is a first-class build.
 **`01_SYLLABUS.md` is the drill-phase checklist** — its checkpoint gates decide
 advancement; its spaced-review rows are ordered weakest-first from the drill log.
 
-### Phase 6 — Package (optional — export a portable Course Package)
+### Phase 6 — Package (Destination-conditional — export a portable Course Package)
 
-Only after Phase 4's gates pass. Load **packaging-training-package**: author
+`personal`: optional — package only when you want a portable artifact.
+`publish`: **mandatory** — the validated package IS the deliverable; a publish
+build without one is not done. Either way, only after Phase 4's gates pass.
+Load **packaging-training-package**: author
 `manifest.src.json` (concepts, modules, labs tiers, `exercises[]`, license) at the
 project root, emit `drills/drill_bank.json`, compile the recall quiz from the
 bank when the audio layer is ON (`make quiz-audio`), then run `make package`
 (exporter + validator; spec: `docs/COURSE_PACKAGE_SPEC.md`). A package that
-fails validation does not ship.
+fails validation does not ship. On `publish`, finish with the strict
+pre-flight — `python3 scripts/publish_preflight.py <project>` — and ship only
+on exit 0 (the packaging skill's "Publish profile gates" section).
+
+## Interaction contract (non-deadlock — universal, every destination)
+
+**Never block on a question no human can answer.** In a headless build (the
+platform's build runner, an automation, `approvals: design-gate`) there is no
+chat human mid-build: the tool that would ask is denied, and a stalled layer
+dies on the wall-clock cap. Every interactive step below has a resolution; in
+an interactive session the ask happens as written, in a headless run the
+resolution fires and the decision is recorded in the build report
+(`verify/build-report.md`):
+
+| Interactive step | Interactive session | Headless / `design-gate` resolution |
+|---|---|---|
+| Diagnosis Q1–Q6 | ask (Phase 1) | `DIAGNOSIS.json` / pre-supplied plan is the source — validate completeness; a missing field derives from the defaults (≤2 days → drill-first; budget unknown → 45 min; level unknown → explain-from-zero; no evidence inventory → empty story bank) and is recorded |
+| Destination directory | ask; propose default | the workspace IS the pre-supplied project directory |
+| Layer-table confirm (one reply) | present + confirm | the approved design (design-gate) IS the confirmation — proceed as approved |
+| Sample gate (one artifact before batch) | one sample → learner sign-off → batch | produce ONE sample, record its path as the sign-off candidate in the build report, then batch — the platform's sign-off gate reviews samples before packaging, not mid-build |
+| Voice sign-off (audio) | one sample, learner picks | same as sample gate: sample + recorded candidate path |
+| Format preferences | confirm the derived proposal | `BUILD_SPEC.json` layers are authoritative — never re-ask |
+
+The resolver's rule of order: pre-supplied input → derived default → (only if
+a human is reachable) ask. A derived decision is never silent: it lands in the
+build report with its derivation.
 
 ## Common mistakes
 
@@ -194,3 +238,5 @@ fails validation does not ship.
 | Fact sourced "from memory" (a recalled number or citation) | Typed provenance: exec:/src:/user: only — fetch the source or measure it, or cut the fact |
 | Planted errors invented by hand (plausible wrong numbers that match no rule; fake pack doesn't foot) | Generate the wrong pack with a wrong-rule script — planted values are computed outputs, receipted like the verify script |
 | Preferences collected but ignored (days/budget/formats don't change the build) | Derive the BUILD SPEC in Phase 2; sub-skills read it, layers OFF = skill skipped |
+| Skipping packaging on a `publish` build | Destination: publish makes Phase 6 mandatory — the validated package is the deliverable |
+| Blocked on a question no human can answer (headless / `design-gate` build) | Interaction contract: resolve from the BUILD SPEC + defaults, record the decision in the build report, never block |
