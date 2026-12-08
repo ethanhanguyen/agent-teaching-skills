@@ -203,6 +203,34 @@ def validate(pkg_root: Path, m: dict) -> None:
         if c.get("depth") not in ("master", "framework", "skim", None):
             err(f"concept {c.get('id')} bad depth {c.get('depth')!r}")
 
+    # --- module path refs (spec §3: asset-index references)
+    # A ref that isn't in the index means the consumer renders nothing for
+    # that slot — e.g. chapters authored workspace-relative and never
+    # normalized. The index is already hash-verified on disk, so membership
+    # implies the file exists with the right bytes. Refs may be bare paths
+    # or {path: ...} objects (legacy authoring); a missing inner path is the
+    # ref's own defect and still fails membership.
+    def _ref_path(v: object) -> str | None:
+        if isinstance(v, dict):
+            v = v.get("path")
+        return str(v) if v else None
+
+    for x in modules:
+        mid = x.get("id")
+        refs: list[tuple[str, str]] = []
+        for key in ("chapter", "lab", "slides"):
+            ref = _ref_path(x.get(key))
+            if ref:
+                refs.append((key, ref))
+        for key in ("audio", "figures"):
+            for v in x.get(key) or []:
+                ref = _ref_path(v)
+                if ref:
+                    refs.append((key, ref))
+        for key, ref in refs:
+            if ref not in indexed:
+                err(f"module {mid} {key} ref not in asset index: {ref!r}")
+
     # --- syllabus / drills / canon
     syl = m.get("syllabus") or {}
     if not syl.get("path"):

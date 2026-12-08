@@ -23,7 +23,8 @@ VALIDATE = HERE / "validate_package.py"
 
 
 def make_project(root: Path, *, broken: bool = False,
-                 strict_bad: bool = False) -> Path:
+                 strict_bad: bool = False,
+                 chapter_ref: str | None = None) -> Path:
     """A minimal but spec-valid project (one module, one chapter, syllabus,
     typed drill bank)."""
     (root / "chapters").mkdir(parents=True)
@@ -66,6 +67,10 @@ def make_project(root: Path, *, broken: bool = False,
                       "depth": "master"}],
         "modules": modules,
     }
+    if chapter_ref:
+        # authored workspace-relative, like the skills wizard writes it —
+        # the exporter must normalize it to the packaged location
+        modules[0]["chapter"] = chapter_ref
     (root / "manifest.src.json").write_text(json.dumps(src, indent=2),
                                             encoding="utf-8")
     return root
@@ -216,6 +221,29 @@ def main() -> int:
                                 "row does not follow the destination")
             if dest and "| Approvals | design-gate |" not in plan:
                 failures.append("scaffold (publish): Approvals row wrong")
+
+        # 10. module.chapter authored workspace-relative is normalized to the
+        #     packaged path in the shipped manifest (spec §3 asset-index ref)
+        chaptered = make_project(tmp / "chaptered", chapter_ref="chapters/01_intro.md")
+        r = run_export(chaptered)
+        if r.returncode != 0:
+            failures.append(f"chaptered export failed: {r.stderr or r.stdout}")
+        else:
+            mm = json.loads((chaptered / "package" / "manifest.json").read_text())
+            got = (mm["modules"][0] or {}).get("chapter")
+            if got != "assets/text/chapters/01_intro.md":
+                failures.append(f"module.chapter not normalized: {got!r}")
+
+        # 11. a module ref nothing resolves to is a validation error, not a
+        #     silent dead link — the export gate refuses the bundle
+        stale = make_project(tmp / "stale", chapter_ref="chapters/nope.md")
+        r = run_export(stale)
+        if r.returncode == 0 and bundle_name(stale).is_file():
+            failures.append("stale module.chapter ref bundled anyway — the "
+                            "validator's module-ref gate did not bite")
+        if "not in asset index" not in (r.stdout + r.stderr):
+            failures.append("stale module.chapter ref not reported against "
+                            "the asset index")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -225,7 +253,8 @@ def main() -> int:
         return 1
     print("selftest OK — golden bundles green; invalid refuses without "
           "--force; --force bundles loudly; publish pre-flight strict "
-          "and hinted; revisions id-stable; scaffold profile sane")
+          "and hinted; revisions id-stable; module refs normalized and "
+          "gated; scaffold profile sane")
     return 0
 
 

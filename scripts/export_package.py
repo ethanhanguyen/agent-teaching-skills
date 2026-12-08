@@ -279,6 +279,62 @@ def copy_into(pkg: Path, groups: dict[str, list[Path]], project: Path) -> None:
     _ = project
 
 
+# workspace dir → package dir, longest prefix first (mirrors copy_into's
+# dest map for the dirs a module ref can point at)
+_SRC_PREFIXES = [
+    ("slides/pdf/", "assets/slides/"),
+    ("figures/data/", "assets/figures/data/"),
+    ("figures/", "assets/figures/"),
+    ("exercises/tests/", "assets/exercises/tests/"),
+    ("exercises/", "assets/exercises/"),
+    ("notebooks/src/", "assets/labs/src/"),
+    ("notebooks/", "assets/labs/"),
+    ("chapters/", "assets/text/chapters/"),
+    ("audio/", "assets/audio/"),
+]
+
+
+def package_rel(ref: str, pkg: Path) -> str:
+    """One module path ref: workspace-relative → package-relative (spec §3 —
+    module `*` fields are asset-index references). manifest.src.json authors
+    refs against the workspace layout (chapters/, notebooks/, …); the package
+    relocates those dirs under assets/. Refs that already resolve inside the
+    package pass through unchanged; a ref nothing resolves to comes back
+    as-is and the validator's module-ref MUST check reports it."""
+    ref = ref.strip()
+    if not ref or (pkg / ref).is_file():
+        return ref
+    for src, dst in _SRC_PREFIXES:
+        if ref.startswith(src):
+            cand = dst + ref[len(src):]
+            if (pkg / cand).is_file():
+                return cand
+            if src == "audio/":
+                # transcode renames mp3/wav → .opus — match by stem
+                stem = Path(ref).stem
+                for p in sorted((pkg / "assets/audio").glob("*")):
+                    if p.is_file() and p.stem == stem:
+                        return f"assets/audio/{p.name}"
+    return ref
+
+
+def normalize_module_refs(modules: list[dict], pkg: Path) -> None:
+    """Rewrite every module path ref in place to its packaged location.
+    Refs may be bare paths or ``{path: ...}`` objects (legacy authoring)."""
+    def _fix(v):
+        if isinstance(v, dict):
+            return ({**v, "path": package_rel(str(v["path"]), pkg)}
+                    if v.get("path") else v)
+        return package_rel(str(v), pkg) if v else v
+
+    for mod in modules:
+        for key in ("chapter", "lab", "slides"):
+            if mod.get(key):
+                mod[key] = _fix(mod[key])
+        for key in ("audio", "figures"):
+            mod[key] = [_fix(r) for r in (mod.get(key) or [])]
+
+
 def transcode_audio(pkg: Path, groups: dict[str, list[Path]], project: Path,
                     keep_mp3: bool) -> list[str]:
     """Copy/transcode audio into assets/audio. Returns notes for manifest.tool."""
@@ -483,6 +539,7 @@ def main() -> int:
     if not modules:
         print("error: no modules — author modules[] in manifest.src.json", file=sys.stderr)
         return 1
+    normalize_module_refs(modules, pkg)
 
     assets = build_assets_index(pkg, modules)
 
