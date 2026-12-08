@@ -101,6 +101,29 @@ The spec is written into the master plan and every sub-skill reads it — this i
 how the same system produces a right-sized build for a 2-day cram and a
 6-week curriculum instead of always generating the same default shape.
 
+### 15. Spend tokens where they teach (token economy is build mechanics)
+The gates make quality mechanical; make the *spend* mechanical too:
+- **One context per module** — build a module's chapter and all its ON layers
+  in one working context (the chapter text stays hot for its derivations); the
+  orchestrator keeps receipts and the build report, not chapter prose. One
+  worker per module, not one worker per layer.
+- **The module brief is the read path** — downstream layers read
+  `briefs/<MODULE>.md`, not the full chapter or the whole master plan; when
+  prose is genuinely needed, read the specific section. Without a brief a
+  7-module build re-reads every chapter ~4 times (~200k input tokens of
+  re-reading).
+- **Gate at the module boundary** — the coherence/provenance/exercise checks
+  are scripts (zero tokens); run them per module so drift never survives into
+  a downstream batch.
+- **Route the model, not the effort** — frontier for learner-facing prose
+  (chapters, audio scripts, briefs), mid-tier for gate-policed derivations
+  (drill bank, exercise statements/tests, manifest fields, figure scripts),
+  scripts for everything mechanical. The BUILD SPEC's routing row records the
+  mapping; every degradation-catching gate stays at full strength.
+
+Quality rule: token economy never waives a gate — it removes waste the gates
+were never measuring.
+
 ## The pre-flight checklist (PITFALLS.md has the full version)
 
 1. Hand-edited generated artifact anywhere? → make it a build target
@@ -112,3 +135,5 @@ how the same system produces a right-sized build for a 2-day cram and a
    orchestrator's Interaction contract)
 6. Any number/term in a downstream layer not in CANON? → fix or append to CANON
 7. BUILD SPEC derived and written into the master plan? → sub-skills read it, layers OFF stay off
+8. Token economy live? → module briefs emitted per chapter, downstream layers read briefs,
+   gates run at each module boundary, BUILD SPEC routing row present
