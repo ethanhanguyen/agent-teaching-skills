@@ -102,7 +102,23 @@ with "override any row in your reply" as the only ask.
   (≈ reading minutes × 200 wpm) and lab count (labs ≈ 30% of budget) ·
   format preferences → layers ON/OFF (an OFF layer means its skill is skipped) ·
   level → explain-from-zero density · evidence inventory → story→module map ·
-  destination + approvals → the profile rows (Destination / Approvals)
+  destination + approvals → the profile rows (Destination / Approvals) ·
+  **routing → model class per generation step** (see Model routing below —
+  recorded in the BUILD SPEC like every other derived row)
+- **Model routing (cost without quality loss):** the BUILD SPEC's routing row
+  assigns a generation tier per step; the executing harness maps tiers to
+  models and records the mapping in the build report.
+  - **Frontier** — learner-facing prose where quality IS the product: chapters,
+    misconception clinic, audio scripts, module briefs.
+  - **Mid-tier** — mechanical-ish derivations the gates already police: drill
+    bank derivation, exercise statements + hidden tests, `manifest.src.json`
+    semantic fields, `make_figures.py`, quickref rows.
+  - **None (scripts only)** — everything mechanical: quiz-audio compile from the
+    bank, notebook generation, exporter/validator, receipts, hashing.
+  Default: frontier for anything a learner reads or hears. Dropping a step to
+  mid-tier is allowed only where a mechanical gate or a sample sign-off catches
+  degradation (coherence, `exercises_qa.py`, rubric-graded sample) — recorded
+  like every derived decision.
 - Build the **evidence inventory** (story bank): project → numbers → story per topic
 - Write the **measurable mastery definition** (observable behaviors with numbers)
 - Pick the **keystone mental model**: one sentence that organizes the whole domain
@@ -143,14 +159,30 @@ Use **scaffold.sh** (repo root) to bootstrap the project skeleton first:
 `scaffold.sh <target-dir> "<topic>"` — folders, Makefile, `_llm.py` with stub mode,
 QA harness, templates. Then fill layers with the sub-skills.
 
+**One context per module (worker pattern):** build modules one at a time, and
+all ON layers of a module inside one working context — the chapter text stays
+hot for its brief and every derivation, so nothing re-reads it. The
+orchestrator session keeps receipts and the build report, not chapter prose.
+(In a subagent harness: one worker per module, not one worker per layer.)
+
 **Derived-from rule (how layers stay coherent):** every downstream layer is
-generated *FROM* the upstream artifact plus the master plan's CANON/BUILD SPEC —
-never from the model's memory. Slides ← that module's chapter. Audio script ←
-chapter. Drill cards ← the chapter's retrieval-practice section. Figures ← real
-lab data. Exercises ← the chapter + the lab it extends (spec v1.1). Chapters ←
-master plan. Downstream layers compress and re-author
+generated *FROM* the upstream artifact **via its module brief**
+(`briefs/<MODULE>.md` — emitted by the chapter skill) plus the master plan's
+CANON/BUILD SPEC — never from the model's memory. Slides ← that module's
+chapter. Audio script ← chapter (§5/§6 by pointer). Drill cards ← the brief's
+verbatim retrieval section. Figures ← real lab data. Exercises ← the chapter +
+the lab it extends (spec v1.1). Chapters ← master plan. Downstream layers
+compress and re-author
 natively; they never invent facts, terms, or numbers. New facts get appended to
 CANON (append-only) before anything builds on them.
+
+**Module checkpoint (drift dies at the module boundary):** when a module's ON
+layers are all built, run the mechanical gates for that module *immediately* —
+`make coherence` (it runs the provenance gate first), plus `exercises_qa.py`
+when exercises are ON — before starting the next module. The scripts cost zero
+tokens; catching drift here means the next module starts from a clean canon
+instead of the whole build inheriting a regeneration burst at Phase 4. Phase 4
+remains the final full gate at unchanged strength.
 
 ### Phase 4 — Verify (non-negotiable)
 
@@ -160,7 +192,12 @@ CANON (append-only) before anything builds on them.
   `verify/exercises.json` (`run_mode: real`). Tests that never ran are an
   unverified claim, exactly like a CANON fact from memory
 - Every generated figure/PDF/slide gets **visually inspected** (render → look)
-- **Sample gate before batch:** generate ONE sample artifact, get learner sign-off, then batch
+- **Sample gate before batch, per layer:** ONE sample artifact per layer →
+  learner sign-off → then batch that layer. Chapters: module M01's §1–3 is the
+  voice/style sample before the remaining chapters are written. Audio: one
+  sample in 3–4 voices. Figures: M01's killer figure (style sample). A layer
+  that is OFF has no gate. Mass regeneration with an unapproved voice/style is
+  a wasted cycle — this gate is the cheapest insurance in the system
 - Every claim in the material must be demonstrated by a runnable artifact — or cut
 - **Provenance gate:** run `make coherence` — it first checks every CANON fact
   has typed provenance (`exec:` real-run output / `src:` fetched receipt /
@@ -217,7 +254,7 @@ resolution fires and the decision is recorded in the build report
 | Diagnosis Q1–Q6 | ask (Phase 1) | `DIAGNOSIS.json` / pre-supplied plan is the source — validate completeness; a missing field derives from the defaults (≤2 days → drill-first; budget unknown → 45 min; level unknown → explain-from-zero; no evidence inventory → empty story bank) and is recorded |
 | Destination directory | ask; propose default | the workspace IS the pre-supplied project directory |
 | Layer-table confirm (one reply) | present + confirm | the approved design (design-gate) IS the confirmation — proceed as approved |
-| Sample gate (one artifact before batch) | one sample → learner sign-off → batch | produce ONE sample, record its path as the sign-off candidate in the build report, then batch — the platform's sign-off gate reviews samples before packaging, not mid-build |
+| Sample gate (one artifact per layer, before that layer's batch) | one sample → learner sign-off → batch that layer | produce ONE sample per layer, record its path as the sign-off candidate in the build report, then batch — the platform's sign-off gate reviews samples before packaging, not mid-build |
 | Voice sign-off (audio) | one sample, learner picks | same as sample gate: sample + recorded candidate path |
 | Format preferences | confirm the derived proposal | `BUILD_SPEC.json` layers are authoritative — never re-ask |
 
