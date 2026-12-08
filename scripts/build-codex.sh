@@ -15,6 +15,7 @@ mkdir -p "$OUT"
            "$ROOT"/skills/creating-training-figures/SKILL.md \
            "$ROOT"/skills/building-training-slides/SKILL.md \
            "$ROOT"/skills/producing-training-audio/SKILL.md \
+           "$ROOT"/skills/producing-training-audio/references/TTS-STACK.md \
            "$ROOT"/skills/running-training-drills/SKILL.md; do
     echo "---"
     echo
