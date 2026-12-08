@@ -292,6 +292,29 @@ header, and append any new load-bearing number/term to CANON (append-only) as
 you write. If the BUILD SPEC says chapters are skim-only or off, write to that
 spec — don't default to full depth.
 
+## The module brief (emit with every chapter — the derivation pack)
+
+When the chapter lands, write `briefs/<MODULE>.md` (~40–60 lines) while the
+chapter text is still in context — the compact pack every downstream layer of
+this module reads **instead of re-reading the full chapter and the whole
+master plan**:
+
+- module ID, keystone sentence, this module's BUILD SPEC rows (depth, word cap, layers ON)
+- CANON terms this chapter uses (verbatim) + the banned synonyms that apply
+- CANON numbers this chapter states (verbatim, with fact IDs)
+- story IDs used (`S##`) with one-line summaries
+- the retrieval-practice section **verbatim** (questions, traps, model answers) — the literal upstream of the drill deck and the audio quiz
+- failure stories (symptom → root cause) — the upstream of `code_review` attachments and audio anecdote blocks
+- go-deeper pointers
+
+Rules: regenerate the brief whenever the chapter changes (a stale brief is
+upstream drift); the brief is a **build input, not a learner artifact** — it
+never ships in the package and the coherence gate still checks the generated
+artifacts against CANON, so a lossy brief cannot drift silently. Cost rule for
+downstream layers: read the brief; when a layer genuinely needs more (audio
+re-authoring, slides), read the **specific chapter section**, never the whole
+file again.
+
 ## The spine (11 parts, in order — this file is authoritative)
 
 1. **Cold open** — the real question/task verbatim + *why it's asked* (what signal it probes)
@@ -419,8 +442,10 @@ learner merely watches teaches nothing.
 ## Source contract
 
 Labs are the **producers of measured facts** — other layers quote what you
-measure. Read the master plan's **CANON** + **BUILD SPEC** first (how many labs,
-time cap per lab, which modules are ON). Each lab cites the chapter sections it
+measure. Read the module's **brief** (`briefs/<MODULE>.md` — CANON terms,
+numbers, story IDs, BUILD SPEC rows) first; open the master plan only when the
+brief is missing or you are sizing the whole build. (How many labs, time cap
+per lab, which modules are ON.) Each lab cites the chapter sections it
 serves; when an experiment produces a number other layers will repeat, append it
 to CANON Numbers with a fact ID + **typed provenance** — that becomes the *only*
 version any layer may state. If the BUILD SPEC caps or omits labs, honor it.
@@ -566,13 +591,14 @@ Full methodology: see the **creating-training-materials** skill
 ## Source contract
 
 Figures are generated **from real lab data** (never invented) and their
-annotations carry CANON facts. Read the master plan's **CANON** + **BUILD SPEC**
-first (figures ON?, which modules, one killer failure-figure per module). Honor
-the BUILD SPEC's Destination row: `publish` builds follow the packaging skill's
-asset rules (indexed, data-carrying files); `personal` builds skip the publish
-gates. Titles
-and callouts quote canon numbers verbatim — a figure asserting a number that
-isn't in CANON gets the number appended to CANON (with its source) or gets
+annotations carry CANON facts. Read the module's **brief**
+(`briefs/<MODULE>.md`) first — canon numbers, terms, story IDs, this module's
+BUILD SPEC rows (figures ON?, one killer failure-figure per module); open the
+master plan only when the brief is missing. Honor the BUILD SPEC's
+Destination row: `publish` builds follow the packaging skill's asset rules
+(indexed, data-carrying files); `personal` builds skip the publish gates.
+Titles and callouts quote canon numbers verbatim — a figure asserting a number
+that isn't in CANON gets the number appended to CANON (with its source) or gets
 fixed. Honest-annotation rule and canon are the same rule.
 
 ## The factory pattern
@@ -677,8 +703,11 @@ Full methodology: see the **creating-training-materials** skill (principle 8 —
 ## Source contract
 
 Slides are **derived from the module's chapter** — never generated from memory.
-Read the master plan's **CANON** + **BUILD SPEC** first (decks ON? one per
-module? depth target?). Questions, trap answers, and the numbers-to-remember
+Read the module's **brief** (`briefs/<MODULE>.md`) for CANON/BUILD SPEC (decks
+ON? one per module? depth target?) — slides are the one layer that legitimately
+re-reads the chapter, because it re-authors the whole mechanism narrative; even
+here, the brief carries canon terms/numbers verbatim so the master plan itself
+is not reopened. Questions, trap answers, and the numbers-to-remember
 slide quote canon terms/numbers verbatim and cite the module ID (`Module: M03`
 on the title slide). A number the chapter doesn't state doesn't belong on a
 slide — route it through the chapter into CANON first.
@@ -756,8 +785,11 @@ principle: **audio must be authored as speech, not converted from text.**
 ## Source contract
 
 Audio scripts are **derived from the module's chapter**, re-authored as speech —
-never from memory, never TTS'd prose. Read the master plan's **CANON** +
-**BUILD SPEC** first (audio ON? one file per module? target duration?). Honor
+never from memory, never TTS'd prose. Read the module's **brief**
+(`briefs/<MODULE>.md`) first (CANON terms/numbers verbatim, story IDs,
+BUILD SPEC rows: audio ON? one file per module? target duration?); when
+re-authoring needs the chapter's prose, read the **specific sections** —
+§5 worked example and §6 failure stories — not the whole file. Honor
 the BUILD SPEC's Destination row: `publish` builds emit Opus derivatives +
 transcripts to the packaging skill's contract; `personal` builds skip the
 publish gates. Spoken
@@ -1034,8 +1066,11 @@ Full methodology: see the **creating-training-materials** skill
 ## Source contract
 
 Drill cards are **derived from the chapter's retrieval-practice section** and
-its worked numbers — never from memory. Read the master plan's **CANON** +
-**BUILD SPEC** first (deck size, drill intensity, which modules are ON). Honor
+its worked numbers — never from memory. Read the module's **brief**
+(`briefs/<MODULE>.md`) first — it carries the retrieval section **verbatim**
+(questions, traps, model answers), the canon numbers, and this module's BUILD
+SPEC rows (deck size, drill intensity, which modules are ON); open the master
+plan only when the brief is missing. Honor
 the BUILD SPEC's Destination row: a `publish` build emits the machine-readable
 drill bank with the publish conventions (see "Publish conventions" below);
 a `personal` build may skip the bank unless packaging is wanted. Card

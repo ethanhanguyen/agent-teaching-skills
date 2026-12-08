@@ -14,8 +14,11 @@ principle: **audio must be authored as speech, not converted from text.**
 ## Source contract
 
 Audio scripts are **derived from the module's chapter**, re-authored as speech —
-never from memory, never TTS'd prose. Read the master plan's **CANON** +
-**BUILD SPEC** first (audio ON? one file per module? target duration?). Honor
+never from memory, never TTS'd prose. Read the module's **brief**
+(`briefs/<MODULE>.md`) first (CANON terms/numbers verbatim, story IDs,
+BUILD SPEC rows: audio ON? one file per module? target duration?); when
+re-authoring needs the chapter's prose, read the **specific sections** —
+§5 worked example and §6 failure stories — not the whole file. Honor
 the BUILD SPEC's Destination row: `publish` builds emit Opus derivatives +
 transcripts to the packaging skill's contract; `personal` builds skip the
 publish gates. Spoken

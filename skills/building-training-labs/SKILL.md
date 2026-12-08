@@ -14,8 +14,10 @@ learner merely watches teaches nothing.
 ## Source contract
 
 Labs are the **producers of measured facts** — other layers quote what you
-measure. Read the master plan's **CANON** + **BUILD SPEC** first (how many labs,
-time cap per lab, which modules are ON). Each lab cites the chapter sections it
+measure. Read the module's **brief** (`briefs/<MODULE>.md` — CANON terms,
+numbers, story IDs, BUILD SPEC rows) first; open the master plan only when the
+brief is missing or you are sizing the whole build. (How many labs, time cap
+per lab, which modules are ON.) Each lab cites the chapter sections it
 serves; when an experiment produces a number other layers will repeat, append it
 to CANON Numbers with a fact ID + **typed provenance** — that becomes the *only*
 version any layer may state. If the BUILD SPEC caps or omits labs, honor it.

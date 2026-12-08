@@ -43,6 +43,29 @@ header, and append any new load-bearing number/term to CANON (append-only) as
 you write. If the BUILD SPEC says chapters are skim-only or off, write to that
 spec — don't default to full depth.
 
+## The module brief (emit with every chapter — the derivation pack)
+
+When the chapter lands, write `briefs/<MODULE>.md` (~40–60 lines) while the
+chapter text is still in context — the compact pack every downstream layer of
+this module reads **instead of re-reading the full chapter and the whole
+master plan**:
+
+- module ID, keystone sentence, this module's BUILD SPEC rows (depth, word cap, layers ON)
+- CANON terms this chapter uses (verbatim) + the banned synonyms that apply
+- CANON numbers this chapter states (verbatim, with fact IDs)
+- story IDs used (`S##`) with one-line summaries
+- the retrieval-practice section **verbatim** (questions, traps, model answers) — the literal upstream of the drill deck and the audio quiz
+- failure stories (symptom → root cause) — the upstream of `code_review` attachments and audio anecdote blocks
+- go-deeper pointers
+
+Rules: regenerate the brief whenever the chapter changes (a stale brief is
+upstream drift); the brief is a **build input, not a learner artifact** — it
+never ships in the package and the coherence gate still checks the generated
+artifacts against CANON, so a lossy brief cannot drift silently. Cost rule for
+downstream layers: read the brief; when a layer genuinely needs more (audio
+re-authoring, slides), read the **specific chapter section**, never the whole
+file again.
+
 ## The spine (11 parts, in order — this file is authoritative)
 
 1. **Cold open** — the real question/task verbatim + *why it's asked* (what signal it probes)

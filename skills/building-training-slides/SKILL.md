@@ -24,8 +24,11 @@ Full methodology: see the **creating-training-materials** skill (principle 8 —
 ## Source contract
 
 Slides are **derived from the module's chapter** — never generated from memory.
-Read the master plan's **CANON** + **BUILD SPEC** first (decks ON? one per
-module? depth target?). Questions, trap answers, and the numbers-to-remember
+Read the module's **brief** (`briefs/<MODULE>.md`) for CANON/BUILD SPEC (decks
+ON? one per module? depth target?) — slides are the one layer that legitimately
+re-reads the chapter, because it re-authors the whole mechanism narrative; even
+here, the brief carries canon terms/numbers verbatim so the master plan itself
+is not reopened. Questions, trap answers, and the numbers-to-remember
 slide quote canon terms/numbers verbatim and cite the module ID (`Module: M03`
 on the title slide). A number the chapter doesn't state doesn't belong on a
 slide — route it through the chapter into CANON first.

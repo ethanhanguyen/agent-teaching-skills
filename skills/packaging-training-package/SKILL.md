@@ -146,6 +146,7 @@ audio quiz.
 | Packaged (derived, learner-facing) | Stays home (source/intermediate) |
 |---|---|
 | chapters + syllabus md, quickref md | **00_MASTER_PLAN.md (v1.1: sources stay home — the manifest carries its projections)** |
+| — | `briefs/*.md` — module derivation packs (build inputs, like the master plan; never learner-facing) |
 | audio as Opus + transcript + chapters json | raw MP3/WAV, per-sentence intermediates |
 | figures SVG + data (+ optional params.json) | figure PNG intermediates, `slides/public/figs`, node_modules |
 | built `.ipynb` + src + flattened deps | `__pycache__`, checkpoints |

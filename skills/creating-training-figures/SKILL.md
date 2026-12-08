@@ -17,13 +17,14 @@ Full methodology: see the **creating-training-materials** skill
 ## Source contract
 
 Figures are generated **from real lab data** (never invented) and their
-annotations carry CANON facts. Read the master plan's **CANON** + **BUILD SPEC**
-first (figures ON?, which modules, one killer failure-figure per module). Honor
-the BUILD SPEC's Destination row: `publish` builds follow the packaging skill's
-asset rules (indexed, data-carrying files); `personal` builds skip the publish
-gates. Titles
-and callouts quote canon numbers verbatim — a figure asserting a number that
-isn't in CANON gets the number appended to CANON (with its source) or gets
+annotations carry CANON facts. Read the module's **brief**
+(`briefs/<MODULE>.md`) first — canon numbers, terms, story IDs, this module's
+BUILD SPEC rows (figures ON?, one killer failure-figure per module); open the
+master plan only when the brief is missing. Honor the BUILD SPEC's
+Destination row: `publish` builds follow the packaging skill's asset rules
+(indexed, data-carrying files); `personal` builds skip the publish gates.
+Titles and callouts quote canon numbers verbatim — a figure asserting a number
+that isn't in CANON gets the number appended to CANON (with its source) or gets
 fixed. Honest-annotation rule and canon are the same rule.
 
 ## The factory pattern

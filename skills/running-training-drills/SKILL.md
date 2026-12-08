@@ -17,8 +17,11 @@ Full methodology: see the **creating-training-materials** skill
 ## Source contract
 
 Drill cards are **derived from the chapter's retrieval-practice section** and
-its worked numbers — never from memory. Read the master plan's **CANON** +
-**BUILD SPEC** first (deck size, drill intensity, which modules are ON). Honor
+its worked numbers — never from memory. Read the module's **brief**
+(`briefs/<MODULE>.md`) first — it carries the retrieval section **verbatim**
+(questions, traps, model answers), the canon numbers, and this module's BUILD
+SPEC rows (deck size, drill intensity, which modules are ON); open the master
+plan only when the brief is missing. Honor
 the BUILD SPEC's Destination row: a `publish` build emits the machine-readable
 drill bank with the publish conventions (see "Publish conventions" below);
 a `personal` build may skip the bank unless packaging is wanted. Card

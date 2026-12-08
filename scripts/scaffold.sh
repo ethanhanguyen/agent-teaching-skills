@@ -36,7 +36,7 @@ cd "$TARGET"
 # Layer skeleton (L0-L4); verify/provenance holds src: receipts, verify/runs
 # holds measured outputs cited by exec: facts. exercises/ carries the v1.1
 # auto-graded code-exercise layer (statement + hidden tests + reference solution)
-mkdir -p chapters notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills exercises/{tests,solutions} scripts verify/provenance verify/runs
+mkdir -p chapters briefs notebooks/src figures/src slides/public/figs audio/{scripts,models,mp3} drills exercises/{tests,solutions} scripts verify/provenance verify/runs
 
 # Templates
 cp "$SRC/templates/master-plan-starter.md" 00_MASTER_PLAN.md
@@ -223,6 +223,7 @@ Built with the [training-materials](https://github.com/ethanhanguyen/agent-teach
 - \`slides/\` — Slidev rehearsal decks (optional — publish builds default OFF)
 - \`audio/\` — narrated lessons + recall quiz (compiled from the drill bank) + drill loop
 - \`drills/\` — drill deck + cheat sheet
+- \`briefs/\` — per-module derivation packs (build inputs; downstream layers read these, not the full chapter)
 
 ## Quick start
 \`\`\`bash
