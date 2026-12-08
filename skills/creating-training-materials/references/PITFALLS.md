@@ -122,3 +122,25 @@ Check this list **before** generating batches and **before** declaring done.
   invention with good grammar. Only `exec:` (real-run output — stub mode does
   not count), `src:` (fetched + quoted in `verify/provenance/`), or `user:`
   (learner material). `make coherence` fails unprovenanced facts.
+
+## Token economy (cost without quality loss — every gate stays full strength)
+
+- [ ] **Downstream layers re-reading the full chapter?** Read the module brief
+  (`briefs/<MODULE>.md`) instead — canon terms/numbers, story IDs, the
+  retrieval section verbatim. When prose is genuinely needed (audio re-authoring,
+  slides), read the specific section, never the whole file. A 7-module build
+  otherwise re-reads every chapter ~4 times.
+- [ ] **Re-opening the whole master plan per layer?** Same rule — the brief
+  carries this module's CANON/BUILD SPEC rows; open the plan only when the
+  brief is missing or you are sizing the whole build.
+- [ ] **Gates only at Phase 4?** Run `make coherence` + provenance +
+  `exercises_qa.py` at each module boundary — the scripts cost zero tokens;
+  late drift detection costs a regeneration burst.
+- [ ] **One worker per layer?** Wasteful re-priming. One context per module
+  (chapter stays hot for its derivations); the orchestrator keeps receipts.
+- [ ] **Every step on the frontier model?** The BUILD SPEC's routing row maps
+  tiers: frontier for learner-facing prose, mid-tier for gate-policed
+  derivations, scripts for everything mechanical. Never route around a gate.
+- [ ] **Batching chapters before a voice sample?** M01's §1–3 is the chapter
+  voice/style sample — sign-off before the remaining chapters, same as the
+  audio voice gate. Seven chapters in the wrong voice is a full rewrite.

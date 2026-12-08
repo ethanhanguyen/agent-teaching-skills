@@ -38,6 +38,8 @@ refused — a revision without named weak concepts is a rebuild in disguise.
    derived-from rule tells you which downstream artifacts are stale: if an
    artifact's upstream changed, it regenerates; otherwise it is untouched
    (content-addressed assets dedup — a one-line fix republishes kilobytes).
+   The module brief regenerates with its chapter — a stale brief would feed
+   downstream layers the old canon.
 5. **Gates are never waived for small diffs.** A revision ships with the
    same receipts as v1: provenance gate, coherence gate, QA harness,
    packaging validation, publish pre-flight. "It's just a tweak" is how an
