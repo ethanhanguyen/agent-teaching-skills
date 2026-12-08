@@ -304,6 +304,12 @@ def package_rel(ref: str, pkg: Path) -> str:
     ref = ref.strip()
     if not ref or (pkg / ref).is_file():
         return ref
+    if "/" not in ref:
+        # a bare filename — authors write figure/audio refs without the
+        # workspace dir. Resolve against the packaged dirs it can mean.
+        for d in ("assets/figures/", "assets/audio/"):
+            if (pkg / d / ref).is_file():
+                return d + ref
     for src, dst in _SRC_PREFIXES:
         if ref.startswith(src):
             cand = dst + ref[len(src):]

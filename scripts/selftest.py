@@ -244,6 +244,21 @@ def main() -> int:
         if "not in asset index" not in (r.stdout + r.stderr):
             failures.append("stale module.chapter ref not reported against "
                             "the asset index")
+
+        # 12. a bare figure filename (no dir) resolves into assets/figures/
+        (golden / "figures").mkdir(exist_ok=True)
+        (golden / "figures" / "extra.svg").write_text("<svg/>")
+        src = json.loads((golden / "manifest.src.json").read_text())
+        src["modules"][0]["figures"] = ["extra.svg"]
+        (golden / "manifest.src.json").write_text(json.dumps(src, indent=2))
+        r = run_export(golden)
+        if r.returncode != 0:
+            failures.append(f"bare-figure export failed: {r.stderr or r.stdout}")
+        else:
+            mm = json.loads((golden / "package" / "manifest.json").read_text())
+            got = mm["modules"][0]["figures"]
+            if got != ["assets/figures/extra.svg"]:
+                failures.append(f"bare figure ref not resolved: {got!r}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
