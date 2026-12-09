@@ -1,5 +1,10 @@
 # agent-teaching-skills
 
+[![CI](https://github.com/ethanhanguyen/agent-teaching-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/ethanhanguyen/agent-teaching-skills/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#requirements)
+[![Node 18+](https://img.shields.io/badge/node-18%2B-blue.svg)](#requirements)
+
 > **Agent skills that turn any topic into a complete, verified training system** —
 > a day-by-day syllabus, teaching chapters, runnable labs, real-data figures,
 > rehearsal slides, podcast-quality audio (+ an audible recall quiz), and a
@@ -8,6 +13,11 @@
 > Works with Claude Code, OpenCode, and Codex.
 
 **Diagnose → Design → Build → Verify → Drill** — *compression only works after expansion.*
+
+Contents: [Why](#the-problem-this-solves) · [The 8 skills](#the-8-skills) ·
+[Quickstart](#quickstart) · [How it works](#how-it-works) ·
+[Course Package](#exporting-a-course-package) · [Upgrading](#keeping-projects-fresh) ·
+[FAQ](#faq) · [Contributing](#contributing)
 
 ## The problem this solves
 
@@ -29,75 +39,77 @@ MP3s from killed jobs) are catalogued in the skills' pitfall lists.
 
 | Skill | Use it for |
 |---|---|
-| **[creating-training-materials](skills/creating-training-materials/)** | the orchestrator — diagnosing the learner, designing the layer plan, routing the build, generating the syllabus |
-| **[writing-teaching-chapters](skills/writing-teaching-chapters/)** | long-form teaching sessions (the 11-part spine, misconception clinic, worked numbers) |
-| **[building-training-labs](skills/building-training-labs/)** | predict-first notebooks with break-on-purpose experiments + a QA harness |
-| **[creating-training-figures](skills/creating-training-figures/)** | figures generated from real experiment data — one mandatory killer failure figure + point-of-use slots per mechanism section (target 3–6/chapter) — plus a code-driven **illustration lane** (Excalidraw/D2/Manim schematics and analogies, no dataset required, same QA contact sheet) |
-| **[building-training-slides](skills/building-training-slides/)** | Slidev drill decks (question → commit → reveal), reliable PDF export |
-| **[producing-training-audio](skills/producing-training-audio/)** | speech-native narrated lessons, an audible recall quiz (weakest-first daily mix), and a record→transcribe→score drill loop |
-| **[running-training-drills](skills/running-training-drills/)** | reconstruction drills, daily retention ritual, hostile cascades, learner-authored cards, night-before one-pager, mock-examiner prompts |
-| **[packaging-training-package](skills/packaging-training-package/)** | export: assemble + validate a portable Course Package (`manifest.json`, content-addressed assets, Opus audio, drill bank) |
+| **[creating-training-materials](skills/creating-training-materials/SKILL.md)** | the orchestrator — diagnosing the learner, designing the layer plan, routing the build, generating the syllabus |
+| **[writing-teaching-chapters](skills/writing-teaching-chapters/SKILL.md)** | long-form teaching sessions (the 11-part spine, misconception clinic, worked numbers) |
+| **[building-training-labs](skills/building-training-labs/SKILL.md)** | predict-first notebooks with break-on-purpose experiments + a QA harness |
+| **[creating-training-figures](skills/creating-training-figures/SKILL.md)** | figures generated from real experiment data — one mandatory killer failure figure + point-of-use slots per mechanism section (target 3–6/chapter) |
+| **[building-training-slides](skills/building-training-slides/SKILL.md)** | Slidev drill decks (question → commit → reveal), reliable PDF export |
+| **[producing-training-audio](skills/producing-training-audio/SKILL.md)** | speech-native narrated lessons, an audible recall quiz (weakest-first daily mix), and a record→transcribe→score drill loop |
+| **[running-training-drills](skills/running-training-drills/SKILL.md)** | reconstruction drills, daily retention ritual, hostile cascades, learner-authored cards, night-before one-pager, mock-examiner prompts |
+| **[packaging-training-package](skills/packaging-training-package/SKILL.md)** | export: assemble + validate a portable Course Package (`manifest.json`, content-addressed assets, Opus audio, drill bank) |
 
-## Install
+## Quickstart
 
-**One skill** (they're self-contained — copy the folder):
 ```bash
-git clone https://github.com/ethanhanguyen/agent-teaching-skills.git
-mkdir -p ~/.claude/skills
-cp -R agent-teaching-skills/skills/creating-training-materials ~/.claude/skills/
-```
-
-One caveat: **packaging-training-package** reads `docs/COURSE_PACKAGE_SPEC.md`
-from this repo — copy it standalone only if you keep the repo around (or just
-install all 8 with `install.sh`).
-
-**All 8 + Codex playbook** (auto-detects Claude Code / OpenCode skill dirs):
-```bash
+# 1. clone and install (auto-detects Claude Code / OpenCode skill dirs;
+#    generates the Codex playbook)
 git clone https://github.com/ethanhanguyen/agent-teaching-skills.git
 cd agent-teaching-skills && ./scripts/install.sh
-```
 
-**Start a training project for any topic:**
-```bash
+# 2. scaffold a training project for any topic
 ./scripts/scaffold.sh ~/my-topic-training "My Topic"
-# fill ~/my-topic-training/00_MASTER_PLAN.md — it's the contract: the diagnosis
-# derives the BUILD SPEC (days→depth, layers on/off), and the CANON section
-# (glossary, numbers, module IDs) keeps every layer coherent — then build layers
+
+# 3. fill ~/my-topic-training/00_MASTER_PLAN.md — it's the contract:
+#    the diagnosis derives the BUILD SPEC (days → depth, layers on/off),
+#    and the CANON section (glossary, numbers, module IDs) keeps every
+#    layer coherent
 ```
 
-**The destination profile** (BUILD SPEC rows `Destination` / `Approvals`,
-default `personal` / `interactive`): a `personal` build is self-consumed
-locally — packaging is optional and `make all` closes out with PDF exports
-(skipped gracefully when Chrome is missing). A `publish` build must cross a
-validation boundary — packaging + `scripts/publish_preflight.py` are part of
-done, PDF exports default off (the platform derives them), and the publish
-conventions apply (stable concept/module IDs, typed drill items).
-`--approvals design-gate` marks a headless build (the platform's build
-runner): sign-offs resolve from recorded approvals and the agent never blocks
-on a question. Revising an already-published course is its own route — see
-**creating-training-materials → references/REVISION.md** (immutable IDs,
-version bump + lineage, `scripts/revision_check.py`).
+Skills are self-contained — copy a single folder into `~/.claude/skills/` if
+you want only one. One caveat: **packaging-training-package** reads
+`docs/COURSE_PACKAGE_SPEC.md` from this repo, so keep the repo around if you
+install it standalone.
 
 Then, in an agent session: *"create training materials for \<topic\>"* — the
 orchestrator skill runs the phases: **Diagnose → Design → Build → Verify → Drill.**
 
-## Keeping projects fresh
+**Destination profiles** (`personal`/`publish`, `interactive`/`design-gate`)
+decide what "done" means — packaging, preflight gates, PDF exports, stable
+IDs. Details: **[docs/DESTINATIONS.md](docs/DESTINATIONS.md)**.
 
-Projects are standalone folders whose repo-owned copies (scripts, Makefile)
-drift as this repo moves. **`skills.lock`** (written by `scaffold.sh`) records
-what was installed; **`scripts/doctor.sh <project> [--fix]`** reconciles old
-projects against repo HEAD — refreshes unmodified copies, never clobbers
-user-modified ones (`.new` siblings instead), backfills missing scaffold
-pieces, and prints a regeneration checklist. Details:
-**[docs/UPGRADING.md](docs/UPGRADING.md)**.
+## How it works
+
+```mermaid
+flowchart LR
+    D["Diagnose<br/>learner · stakes · constraints"]
+    S["Design<br/>layer plan · BUILD SPEC · CANON"]
+    B["Build<br/>L1 → L0"]
+    V["Verify<br/>QA receipts · every claim executed"]
+    R["Drill<br/>recall under pressure"]
+    P["Course Package<br/>manifest.json · sha256 asset index"]
+
+    D --> S --> B --> V --> R
+    B --> L
+    R --> P
+
+    subgraph L["the five layers"]
+        direction LR
+        L4["L4 EVIDENCE<br/>figures · war stories"] --- L3["L3 DRILL<br/>deck · slides · audio"] --- L2["L2 LABS<br/>notebooks"] --- L1["L1 CHAPTERS<br/>teaching sessions"] --- L0["L0 QUICKREF<br/>compressed 20%"]
+    end
+```
+
+The orchestrator routes the build across the skills; each layer reads the same
+CANON (glossary, canonical numbers, module IDs) so no layer contradicts
+another. Verification produces receipts, not vibes: notebooks that ran,
+figures generated from real experiment data, packages that validate against
+[the schema](docs/manifest.schema.json).
 
 ## Repo boundary
 
 This repo owns **build + export** only: training project → layers → verify →
 portable Course Package. The package format is **consumer-agnostic** — a
-learning platform, a static viewer, another agent, or an archive. It knows
-nothing about who consumes packages; consumer concerns (serving, learner
-state, rendering, payments) live elsewhere.
+learning platform, a static viewer, another agent, or an archive. Consumer
+concerns (serving, learner state, rendering, payments) live elsewhere.
 
 ## Exporting a Course Package
 
@@ -110,8 +122,21 @@ skill) to assemble + validate it.
 
 One consumer of this format is
 [agent-teaching-platform](https://github.com/ethanhanguyen/agent-teaching-platform)
-(creator Studio, learner PWA, publish pipeline) — its docs live there. The
+(creator Studio, learner PWA, publish pipeline — private, in development). The
 package spec above is the only coupling between the two repos.
+
+## Keeping projects fresh
+
+<details>
+<summary>Projects are standalone folders — repo-owned copies drift as this repo moves. Click for the reconciliation workflow.</summary>
+
+**`skills.lock`** (written by `scaffold.sh`) records what was installed;
+**`scripts/doctor.sh <project> [--fix]`** reconciles old projects against repo
+HEAD — refreshes unmodified copies, never clobbers user-modified ones
+(`.new` siblings instead), backfills missing scaffold pieces, and prints a
+regeneration checklist. Details: **[docs/UPGRADING.md](docs/UPGRADING.md)**.
+
+</details>
 
 ## Requirements
 
@@ -122,8 +147,42 @@ package spec above is the only coupling between the two repos.
 - For slides: Node 18+. For audio: `ffmpeg` + `whisper.cpp` (TTS models download
   on first run)
 
+## FAQ
+
+**Is an API key required?**
+Only for real lab runs. Labs include a stub mode that validates the logic
+without network calls, so the build completes either way.
+
+**Does this work with Codex / other harnesses?**
+Claude Code and OpenCode get the skills natively (`install.sh` auto-detects
+both skill dirs). Codex has no skill system, so `install.sh` generates
+`codex/TRAINING-PLAYBOOK.md` — the same pipeline as a prompt file.
+
+**Can I use the output commercially?**
+Yes — MIT. Your training material is yours; these skills just build it.
+
+**How long does a full build take?**
+Proportional to scope. The reference deployment (7-day interview prep, all
+layers) ran across multiple agent sessions; a single-layer build (e.g.
+chapters + drills only) fits in one. The orchestrator's layer plan is where
+you decide what to skip.
+
+**What if my material is already written?**
+The orchestrator starts from a diagnosis either way — existing material
+becomes learner-supplied provenance and the CANON's source of truth.
+
+**Why not just ask the model for a syllabus?**
+You get a cheat sheet: conclusions without build-up, numbers nobody checked,
+code nobody ran. The difference is the verification layer — every claim is
+executed before it ships, and every number carries typed provenance.
+
+## Contributing
+
+Contributions need **provenance**: patterns from real builds, gotchas with
+reproductions. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the bar and the
+PR checklist.
+
 ## Provenance & license
 
 Every pattern here came from a real training build — including what broke.
-MIT. Contributions need provenance: patterns from real builds, gotchas with
-reproductions.
+MIT.
