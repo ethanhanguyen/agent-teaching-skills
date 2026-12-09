@@ -204,7 +204,11 @@ row of the BUILD SPEC is where those numbers land for the next build.
   test file must pass on its reference solution; the receipt is
   `verify/exercises.json` (`run_mode: real`). Tests that never ran are an
   unverified claim, exactly like a CANON fact from memory
-- Every generated figure/PDF/slide gets **visually inspected** (render → look)
+- Every generated figure/PDF/slide gets **visually inspected** (render → look):
+  figures sweep via the kit's contact sheet
+  (`verify/qa_figures_contact_sheet.png` — all figures in one grid, warnings
+  badged), then individual looks for warn-flagged figures and for figures the
+  text makes load-bearing claims about
 - **Sample gate before batch, per layer:** ONE sample artifact per layer →
   learner sign-off → then batch that layer. Chapters: module M01's §1–3 is the
   voice/style sample before the remaining chapters are written. Audio: one

@@ -29,7 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-SPEC_VERSION = "1.1"
+SPEC_VERSION = "1.2"
 OPUS_BITRATE = "32k"
 AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".flac"}
 

@@ -9,6 +9,7 @@ Errors block publishing; warnings publish unbadged or degraded.
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import re
@@ -18,7 +19,8 @@ import tempfile
 from pathlib import Path
 
 SPEC_MAJOR = 1
-KNOWN_MAX_MINOR = 1  # highest minor this validator's vocabulary knows
+KNOWN_MAX_MINOR = 2  # highest minor this validator's vocabulary knows
+                     # (v1.2: figure.params ↔ figure.data cross-check)
 ROLES = {"text.masterplan", "text.syllabus", "text.chapter", "text.quickref",
          "text.practice",
          "pdf", "figure", "figure.params", "figure.data", "slides",
@@ -412,6 +414,98 @@ def validate(pkg_root: Path, m: dict) -> None:
                 err(f"practice {rel!r} must carry role text.practice")
         if not p.get("title"):
             err(f"practice entry missing title: {p}")
+
+    # --- figure.params ↔ figure.data cross-check (spec v1.2)
+    # A knob addressed at a column the data file doesn't carry is a broken
+    # interactive figure: the consumer's explorer would fail loudly at serve
+    # time. The contract is mechanical now — every `column` must exist in the
+    # data CSV's header and the range arithmetic must be sane. (spec v1.1
+    # said "the validator won't check semantics — check by hand"; that ends.)
+    def _asset_stem(path: str) -> str:
+        return Path(path).stem
+
+    params_assets = sorted(a["path"] for a in assets
+                           if a.get("role") == "figure.params")
+    fig_paths = sorted(a["path"] for a in assets if a.get("role") == "figure")
+    data_paths = sorted(a["path"] for a in assets if a.get("role") == "figure.data")
+    data_stems: dict[str, list[str]] = {}
+    for dp in data_paths:
+        data_stems.setdefault(_asset_stem(dp), []).append(dp)
+    fig_stems: dict[str, list[str]] = {}
+    for fp in fig_paths:
+        fig_stems.setdefault(_asset_stem(fp), []).append(fp)
+    for dp in data_paths:
+        if not dp.endswith(".csv"):
+            warn(f"figure.data {dp!r} is not CSV — spec v1.2 pins the data "
+                 "contract to CSV with a header row; consumers may not "
+                 "parse it for re-rendering")
+    for rel in params_assets:
+        stem = Path(rel).name
+        if stem.endswith(".params.json"):
+            stem = stem[: -len(".params.json")]
+        tag = f"figure.params {rel!r}"
+        if not fig_stems.get(stem):
+            warn(f"{tag}: no sibling figure asset with stem {stem!r} — the "
+                 "knobs reference nothing the consumer can render")
+        matches = data_stems.get(stem) or []
+        if not matches:
+            warn(f"{tag}: no figure.data companion with stem {stem!r} — the "
+                 "explorer has nothing to re-render (spec v1.2: figures "
+                 "ship with their generating data)")
+            continue
+        data_rel = matches[0]
+        if len(matches) > 1:
+            warn(f"{tag}: {len(matches)} figure.data assets share stem "
+                 f"{stem!r} — using {data_rel!r}; rename to disambiguate")
+        try:
+            pj = json.loads((pkg_root / rel).read_text(encoding="utf-8"))
+        except json.JSONDecodeError as e:
+            err(f"{tag} not valid JSON: {e}")
+            continue
+        knobs = pj.get("params") or []
+        if not knobs:
+            warn(f"{tag}: declares zero params — nothing for the learner to drag")
+        try:
+            with (pkg_root / data_rel).open(newline="", encoding="utf-8") as f:
+                header = next(csv.reader(f), [])
+        except (OSError, csv.Error, UnicodeDecodeError) as e:
+            err(f"figure.data {data_rel!r} unreadable as CSV: {e}")
+            continue
+        if not header:
+            err(f"figure.data {data_rel!r}: empty header — the knobs have "
+                "no columns to address")
+        for k in knobs:
+            if not isinstance(k, dict):
+                err(f"{tag}: params entry is not an object: {k!r}")
+                continue
+            ktag = f"{tag} knob {k.get('name') or k.get('column') or '?'}"
+            col = k.get("column")
+            if not col:
+                err(f"{ktag}: missing column")
+                continue
+            if header and col not in header:
+                err(f"{ktag}: column {col!r} not in {data_rel} header "
+                    f"{header} — the explorer would fail at serve time; "
+                    "fix the knob or the data file")
+            lo, hi = k.get("min"), k.get("max")
+            step, dflt = k.get("step"), k.get("default")
+            nums = (lo, hi, step, dflt)
+            if not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                       for v in nums):
+                err(f"{ktag}: min/max/step/default must all be numbers, "
+                    f"got {nums!r}")
+                continue
+            if lo >= hi:
+                err(f"{ktag}: min {lo} must be < max {hi}")
+            if step <= 0:
+                err(f"{ktag}: step must be > 0, got {step}")
+            if not lo <= dflt <= hi:
+                err(f"{ktag}: default {dflt} outside [{lo}, {hi}]")
+    for fp in fig_paths:
+        if not data_stems.get(_asset_stem(fp)):
+            warn(f"figure {fp!r} ships without a data companion (spec §3 "
+                 "SHOULD: SVG + generating data alongside) — it renders but "
+                 "cannot be re-derived or knob-driven")
 
     # --- build_spec layer claims vs shipped assets (drift detector)
     # build_spec is copied from the MASTER_PLAN verbatim; nothing upstream

@@ -65,6 +65,14 @@ PYEOF
 cp "$SRC/skills/writing-teaching-chapters/templates/chapter-skeleton.md" chapters/01_first_ch.md
 cp "$SRC/templates/Makefile" Makefile
 
+# Figure factory (creating-training-figures skill): the kit is the single
+# implementation of the figure contract; experiments.py + make_figures.py are
+# project-owned starters (make data → make figures, data-first split).
+cp "$SRC/templates/figure_kit.py" figures/src/figure_kit.py
+cp "$SRC/templates/experiments.py" figures/src/experiments.py
+cp "$SRC/templates/make_figures.py" figures/src/make_figures.py
+cp "$SRC/templates/figure_config.json" figures/src/figure_config.json
+
 # Stamp the profile into the Makefile — its `all` target routes by it.
 if grep -q "DEST ?= personal" Makefile; then
   if [ "$DEST" != "personal" ]; then
@@ -202,6 +210,7 @@ audio/mp3/
 slides/pdf/
 pdf/
 figures/*.png
+verify/qa_figures_contact_sheet.png
 slides/public/figs/
 baselines.json
 *.log
@@ -219,7 +228,7 @@ Built with the [training-materials](https://github.com/ethanhanguyen/agent-teach
 - \`chapters/\` — long-form teaching sessions (read first)
 - \`notebooks/\` — FAFO labs (run after reading; \`make notebooks\` to build)
 - \`exercises/\` — auto-graded code exercises (\`make exercises\`; statement + hidden tests + reference solution)
-- \`figures/\` — visual anchors (make_figures.py)
+- \`figures/\` — visual anchors (\`make data && make figures\`; kit enforces real-data provenance + QA contact sheet)
 - \`slides/\` — Slidev rehearsal decks (optional — publish builds default OFF)
 - \`audio/\` — narrated lessons + recall quiz (compiled from the drill bank) + drill loop
 - \`drills/\` — drill deck + cheat sheet
@@ -249,7 +258,11 @@ python3 - "$TARGET/skills.lock" "$GIT_SHA" \
   "scripts/exercises_qa.py:$(sha "$SRC/scripts/exercises_qa.py")" \
   "scripts/tts_quiz.py:$(sha "$SRC/scripts/tts_quiz.py")" \
   "PITFALLS.md:$(sha "$SRC/skills/creating-training-materials/references/PITFALLS.md")" \
-  "Makefile:$(sha "$SRC/templates/Makefile")" <<'PYEOF'
+  "Makefile:$(sha "$SRC/templates/Makefile")" \
+  "figures/src/figure_kit.py:$(sha "$SRC/templates/figure_kit.py")" \
+  "figures/src/experiments.py:$(sha "$SRC/templates/experiments.py")" \
+  "figures/src/make_figures.py:$(sha "$SRC/templates/make_figures.py")" \
+  "figures/src/figure_config.json:$(sha "$SRC/templates/figure_config.json")" <<'PYEOF'
 import json, sys, datetime
 lock_path, git_sha = sys.argv[1], sys.argv[2]
 files = dict(p.split(":", 1) for p in sys.argv[3:])

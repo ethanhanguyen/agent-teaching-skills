@@ -98,12 +98,16 @@ MANAGED=(
   "scripts/tts_quiz.py|scripts/tts_quiz.py"
   "PITFALLS.md|skills/creating-training-materials/references/PITFALLS.md"
   "Makefile|templates/Makefile"
+  "figures/src/figure_kit.py|templates/figure_kit.py"
+  "figures/src/experiments.py|templates/experiments.py"
+  "figures/src/make_figures.py|templates/make_figures.py"
+  "figures/src/figure_config.json|templates/figure_config.json"
 )
 
 echo "doctor: $PROJ  (skills $GIT_SHA, fix=$FIXMODE)"
 
 # --- 1. scaffold directories ------------------------------------------------------
-for d in chapters drills exercises/tests exercises/solutions verify/provenance verify/runs audio/scripts audio/mp3 figures notebooks/src slides/public/figs scripts; do
+for d in chapters drills exercises/tests exercises/solutions verify/provenance verify/runs audio/scripts audio/mp3 figures figures/src notebooks/src slides/public/figs scripts; do
   if [[ ! -d "$PROJ/$d" ]]; then
     act "create dir" "$d/"
     (( FIXMODE )) && mkdir -p "$PROJ/$d"

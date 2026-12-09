@@ -259,6 +259,80 @@ def main() -> int:
             got = mm["modules"][0]["figures"]
             if got != ["assets/figures/extra.svg"]:
                 failures.append(f"bare figure ref not resolved: {got!r}")
+
+        # 13. spec v1.2 figure data contract: valid params ↔ data validates
+        #     green (exporter emits spec_version 1.2; validator knows it)
+        def add_fig(project: Path, stem: str, csv_text: str, params: dict | None) -> None:
+            fdir = project / "figures"
+            (fdir / "data").mkdir(parents=True, exist_ok=True)
+            (fdir / f"{stem}.svg").write_text("<svg/>", encoding="utf-8")
+            (fdir / "data" / f"{stem}.csv").write_text(csv_text, encoding="utf-8")
+            if params is not None:
+                (fdir / f"{stem}.params.json").write_text(json.dumps(params),
+                                                          encoding="utf-8")
+
+        def validate_pkg(project: Path) -> subprocess.CompletedProcess:
+            return subprocess.run(
+                [sys.executable, str(VALIDATE), str(project / "package")],
+                capture_output=True, text=True)
+
+        okfig = make_project(tmp / "okfig", broken=False)
+        add_fig(okfig, "curve", "chunk_size,recall\n64,0.12\n512,0.98\n",
+                {"params": [{"name": "chunk size", "column": "chunk_size",
+                             "min": 64, "max": 512, "step": 64, "default": 128}],
+                 "note": "drag"})
+        r = run_export(okfig)
+        if r.returncode != 0:
+            failures.append(f"okfig export failed: {r.stderr or r.stdout}")
+        else:
+            v = validate_pkg(okfig)
+            if v.returncode != 0:
+                failures.append(f"valid figure.params rejected:\n{v.stdout}")
+
+        # 14. a knob addressed at a column the data file lacks → INVALID,
+        #     naming both the column and the data file (no silent dead knob)
+        badcol = make_project(tmp / "badcol", broken=False)
+        add_fig(badcol, "curve", "chunk_size,recall\n64,0.1\n",
+                {"params": [{"name": "k", "column": "token_budget",
+                             "min": 1, "max": 2, "step": 1, "default": 1}]})
+        run_export(badcol)
+        v = validate_pkg(badcol)
+        out = v.stdout + v.stderr
+        if v.returncode == 0 or "token_budget" not in out or "not in" not in out:
+            failures.append("params knob pointing at a missing column did "
+                            "not fail validation with a named fix")
+
+        # 15. bad knob range (default outside [min, max]) → INVALID
+        badrng = make_project(tmp / "badrng", broken=False)
+        add_fig(badrng, "curve", "chunk_size,recall\n64,0.1\n",
+                {"params": [{"name": "k", "column": "chunk_size",
+                             "min": 64, "max": 512, "step": 64,
+                             "default": 999}]})
+        run_export(badrng)
+        v = validate_pkg(badrng)
+        if v.returncode == 0 or "default 999 outside" not in (v.stdout + v.stderr):
+            failures.append("out-of-range knob default did not fail validation")
+
+        # 16. SHOULD-tier: figure without a data companion warns (not fails);
+        #     non-CSV figure.data warns; legacy-style package still valid
+        nodata = make_project(tmp / "nodata", broken=False)
+        (nodata / "figures" / "data").mkdir(parents=True)
+        (nodata / "figures" / "lonely.svg").write_text("<svg/>",
+                                                       encoding="utf-8")
+        (nodata / "figures" / "data" / "legacy.json").write_text("{}",
+                                                                 encoding="utf-8")
+        r = run_export(nodata)
+        if r.returncode != 0:
+            failures.append(f"nodata export failed: {r.stderr or r.stdout}")
+        else:
+            v = validate_pkg(nodata)
+            out = v.stdout + v.stderr
+            if v.returncode != 0:
+                failures.append(f"missing data companion must warn, not "
+                                f"reject:\n{v.stdout}")
+            for needle in ("without a data companion", "is not CSV"):
+                if needle not in out:
+                    failures.append(f"figure-data warn missing {needle!r}:\n{out}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -269,7 +343,8 @@ def main() -> int:
     print("selftest OK — golden bundles green; invalid refuses without "
           "--force; --force bundles loudly; publish pre-flight strict "
           "and hinted; revisions id-stable; module refs normalized and "
-          "gated; scaffold profile sane")
+          "gated; scaffold profile sane; figure.params ↔ figure.data "
+          "contract enforced (spec v1.2)")
     return 0
 
 

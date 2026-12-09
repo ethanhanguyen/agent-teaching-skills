@@ -152,7 +152,7 @@ The chapter's media is selected by the BUILD SPEC and CANON, never by taste:
 | Element | Rule |
 |---|---|
 | **Worked example w/ numbers** | depth ≥ framework; every number must exist in CANON — an unmeasured number routes to the lab *first* (`exec:` fact), then the chapter states it |
-| **Figure/graph** | only when the mechanism has a shape worth recalling; one killer *failure* figure per module; data must come from real experiment code — **no labs layer, no graph** (figures from imagination are decoration) |
+| **Figure/graph** | only when the mechanism has a shape worth recalling; one killer *failure* figure per module is the **floor** — every mechanism section (§3–§6) carries a `<!-- FIG slot: claim (data: experiment) -->` when a cached dataset can back it (target 3–6/chapter); data must come from real experiment code — **no labs layer, no graph** (figures from imagination are decoration); structure diagrams are Mermaid, not data figures |
 | **Mermaid diagram** | pipelines/loops/decision trees; visual-only (speech can't read it) |
 | **Code block** | *readable* mechanism code only — runnable code belongs to the lab or the `exercises/` layer (spec v1.1); never duplicate a runnable into prose |
 | **Table** | allowed, but if the module's audio layer is ON the table's content must also exist as prose — **tables can't be spoken**; the audio script reads the twin, not the grid |

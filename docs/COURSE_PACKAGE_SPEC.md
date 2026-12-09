@@ -13,6 +13,13 @@
 > Rationale: the material-role criteria + audience gate (kept in the platform
 > repo's `docs/MATERIAL_ROLES.md`, ADR-027). v1.0 packages stay valid; new
 > roles are optional.
+>
+> **v1.2 (additive over v1.1):** the figure data contract goes mechanical —
+> `figure.data` is pinned to CSV with a header row, `figure.params` columns
+> and ranges are validated against it (no more "check by hand"), and figures
+> SHOULD ship their generating data (warn when missing). Nothing new to
+> author: the checks fire only where the assets already exist; v1.0/v1.1
+> packages validate unchanged.
 
 ## 0. Compatibility & openness (normative for consumers)
 
@@ -118,9 +125,13 @@ Rules:
   manifest already carries diagnosis/build_spec/CANON projections of the plan
   (sources stay home — spec goal 3), and drills render natively from the
   drill bank. Legacy packages that include them validate with a warning.
-- **SHOULD** — figures are SVG with their generating data alongside; PNG is a
-  fallback, not the default. A figure whose mechanism rewards exploration MAY
-  add `<name>.params.json` (interactive knobs — see §3).
+- **SHOULD** (v1.2) — figures are SVG with their generating data alongside —
+  `assets/figures/data/<same-stem>.csv`, header row = column names; PNG is a
+  fallback, not the default. The validator warns when a figure ships without
+  its data companion. A figure whose mechanism rewards exploration MAY add
+  `<name>.params.json` (interactive knobs — see §3); the validator enforces
+  the knob contract mechanically (every `column` exists in the data header;
+  `min < max`, `step > 0`, `default` within `[min, max]`).
 - **SHOULD** — every module with layers ON has its chapter, figure, drill
   coverage, and (if audio layer ON) its narrated lesson.
 
@@ -207,8 +218,10 @@ code.tests | drills.bank | verify`.
 > interactive knobs: `{params: [{name, column?, min, max, step, default,
 > label?}], note?}`; values must exist in the figure's `data/` columns — the
 > consumer re-renders the chart from `figure.data` when the learner drags a
-> knob; the canonical SVG stays the static render), `code.exercise`
-> (`assets/exercises/<module>.md`) and `code.tests`
+> knob; the canonical SVG stays the static render — **spec v1.2: the
+> validator enforces this mechanically** — every `column` must exist in the
+> sibling `figure.data` CSV header, and the range arithmetic must be sane),
+> `code.exercise` (`assets/exercises/<module>.md`) and `code.tests`
 > (`assets/exercises/tests/<module>_tests.py`) — see §7.
 
 ## 4. Drill bank (`drill_bank.json`)

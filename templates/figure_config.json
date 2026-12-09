@@ -1,0 +1,22 @@
+{
+  "style": {
+    "font_size": 9,
+    "title_weight": "bold",
+    "spines_off": true,
+    "palette": ["#2563eb", "#dc2626", "#059669", "#d97706"]
+  },
+  "render": {
+    "dpi": 130,
+    "formats": ["svg", "png"],
+    "default_figsize": [6.0, 3.2]
+  },
+  "qa": {
+    "min_width_in": 3.0,
+    "min_height_in": 1.5,
+    "contact_sheet_columns": 3,
+    "contact_sheet_cell_in": [4.0, 3.2],
+    "contact_sheet_color": "#111827",
+    "contact_sheet_warn_color": "#b91c1c",
+    "contact_sheet_label_size": 7
+  }
+}

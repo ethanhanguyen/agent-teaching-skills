@@ -107,6 +107,10 @@ with "override any row in your reply" as the only ask.
   format preferences → layers ON/OFF (an OFF layer means its skill is skipped) ·
   level → explain-from-zero density · evidence inventory → story→module map ·
   destination + approvals → the profile rows (Destination / Approvals) ·
+  **long-pole latency → expected minutes per layer** (audio ≈ 3× real-time on
+  CPU; the recall quiz ≈ ~1 min per bank item; slide exports ≈ 30–60 s per
+  deck) — recorded so background jobs are scheduled early instead of
+  discovered at the end of the build ·
   **routing → model class per generation step** (see Model routing below —
   recorded in the BUILD SPEC like every other derived row)
 - **Model routing (cost without quality loss):** the BUILD SPEC's routing row
@@ -159,7 +163,7 @@ row — never silently missing.
 | Audio + drill loop (L3) | **producing-training-audio** (quiz audio compiles from the drill bank) |
 | Drill deck + cheat sheet (L3) | **running-training-drills** |
 
-Use **scaffold.sh** (repo root) to bootstrap the project skeleton first:
+Use **scripts/scaffold.sh** (repo root) to bootstrap the project skeleton first:
 `scaffold.sh <target-dir> "<topic>"` — folders, Makefile, `_llm.py` with stub mode,
 QA harness, templates. Then fill layers with the sub-skills.
 
@@ -188,6 +192,15 @@ tokens; catching drift here means the next module starts from a clean canon
 instead of the whole build inheriting a regeneration burst at Phase 4. Phase 4
 remains the final full gate at unchanged strength.
 
+**Long poles start early, run in the background:** audio synthesis (~3×
+real-time on CPU), quiz compilation (~1 min per bank item), and slide exports
+are minutes-scale jobs. The Makefile stamp-guards them (re-runs only rebuild
+stale sources), so kick each one off as soon as its upstream exists — a
+module's audio script can synthesize while the next module's chapter is
+written — instead of stacking them as a serial tail at the end of the build.
+Every build target appends its duration to `verify/timings.log`; the latency
+row of the BUILD SPEC is where those numbers land for the next build.
+
 ### Phase 4 — Verify (non-negotiable)
 
 - Every runnable artifact gets **executed**: compile-all cells, stub-mode run, one real-API smoke test
@@ -195,7 +208,11 @@ remains the final full gate at unchanged strength.
   test file must pass on its reference solution; the receipt is
   `verify/exercises.json` (`run_mode: real`). Tests that never ran are an
   unverified claim, exactly like a CANON fact from memory
-- Every generated figure/PDF/slide gets **visually inspected** (render → look)
+- Every generated figure/PDF/slide gets **visually inspected** (render → look):
+  figures sweep via the kit's contact sheet
+  (`verify/qa_figures_contact_sheet.png` — all figures in one grid, warnings
+  badged), then individual looks for warn-flagged figures and for figures the
+  text makes load-bearing claims about
 - **Sample gate before batch, per layer:** ONE sample artifact per layer →
   learner sign-off → then batch that layer. Chapters: module M01's §1–3 is the
   voice/style sample before the remaining chapters are written. Audio: one
@@ -209,6 +226,10 @@ remains the final full gate at unchanged strength.
   with the other receipts. Receipt completeness: the cited `exec:` file must
   actually *contain* the fact's number — if the verify script doesn't print a
   cited value, extend the script until every CANON fact appears in its output
+- **Wall-clock is a receipt too:** every Makefile build target appends
+  `target | seconds | date` to `verify/timings.log` — transcribe the notable
+  durations (synthesis, exports, SMOKE) into the build report, so the next
+  build's latency budget starts from data instead of guesses
 - **Coherence gate:** every number in slides/audio/drills exists in CANON; terms
   match the glossary (no banned synonyms); artifacts cite module IDs (`M03`);
   story IDs used in any layer exist in the CANON story bank (no orphan or
@@ -388,13 +409,15 @@ shows them, they're optional; this file wins on any conflict.
   prefix `Predict-first:` followed by the question in italics, placed
   **immediately before the fenced code block it predicts**. Example:
 
-  ```markdown
+  ````markdown
   Predict-first: *what does this print — and how many list objects exist?*
 
   ```python
   a = [1, 2, 3]
   b = a
   ```
+
+  ````
 
   Prose variations ("Before reading on: …") don't render as interactive
   predict cells — keep the literal prefix when the chapter wants the cell.
@@ -436,7 +459,7 @@ The chapter's media is selected by the BUILD SPEC and CANON, never by taste:
 | Element | Rule |
 |---|---|
 | **Worked example w/ numbers** | depth ≥ framework; every number must exist in CANON — an unmeasured number routes to the lab *first* (`exec:` fact), then the chapter states it |
-| **Figure/graph** | only when the mechanism has a shape worth recalling; one killer *failure* figure per module; data must come from real experiment code — **no labs layer, no graph** (figures from imagination are decoration) |
+| **Figure/graph** | only when the mechanism has a shape worth recalling; one killer *failure* figure per module is the **floor** — every mechanism section (§3–§6) carries a `<!-- FIG slot: claim (data: experiment) -->` when a cached dataset can back it (target 3–6/chapter); data must come from real experiment code — **no labs layer, no graph** (figures from imagination are decoration); structure diagrams are Mermaid, not data figures |
 | **Mermaid diagram** | pipelines/loops/decision trees; visual-only (speech can't read it) |
 | **Code block** | *readable* mechanism code only — runnable code belongs to the lab or the `exercises/` layer (spec v1.1); never duplicate a runnable into prose |
 | **Table** | allowed, but if the module's audio layer is ON the table's content must also exist as prose — **tables can't be spoken**; the audio script reads the twin, not the grid |
@@ -510,7 +533,9 @@ import numpy as np   # real code cell
 ```
 
 Converter (~30 lines, nbformat): parse markers → cells → write `.ipynb`.
-Keep the converter in the repo (`build_notebooks.py`); notebooks are build artifacts.
+The converter is generated into the project by `scaffold.sh`
+(`notebooks/build_notebooks.py`) — never hand-write it per project; notebooks
+are build artifacts.
 
 ## Non-negotiable lab elements
 
@@ -611,7 +636,7 @@ author accordingly:
 
 ---
 name: creating-training-figures
-description: Use when creating figures, diagrams, charts, or visual anchors for training material — or when material is text-heavy and lacks visual anchors, or when generated figures need quality review. Triggers on "make figures/diagrams/charts for the material", "visualize this concept", "it needs a diagram".
+description: Use when creating figures, diagrams, charts, or visual anchors for training material — or when material is text-heavy and lacks visual anchors, or when generated figures need quality review. Triggers on "make figures/diagrams/charts for the material", "visualize this concept", "it needs a diagram", "more figures in this chapter".
 ---
 
 # Creating Training Figures
@@ -621,7 +646,10 @@ description: Use when creating figures, diagrams, charts, or visual anchors for 
 Figures are **memory anchors**: under pressure, the learner recalls the *shape*
 faster than the paragraph. Core principle: **generate figures from the same code
 that runs the experiments** — figures from real data double as evidence; figures
-from imagination are decoration.
+from imagination are decoration. Density rule: **one mandatory killer
+failure-figure per module + one point-of-use figure per mechanism section**
+(target 3–6 per chapter) — a text-only stretch longer than ~2 sections is a
+defect, and every figure must still be cited from the text at point-of-use.
 
 Full methodology: see the **creating-training-materials** skill
 
@@ -630,22 +658,64 @@ Full methodology: see the **creating-training-materials** skill
 Figures are generated **from real lab data** (never invented) and their
 annotations carry CANON facts. Read the module's **brief**
 (`briefs/<MODULE>.md`) first — canon numbers, terms, story IDs, this module's
-BUILD SPEC rows (figures ON?, one killer failure-figure per module); open the
-master plan only when the brief is missing. Honor the BUILD SPEC's
-Destination row: `publish` builds follow the packaging skill's asset rules
-(indexed, data-carrying files); `personal` builds skip the publish gates.
-Titles and callouts quote canon numbers verbatim — a figure asserting a number
-that isn't in CANON gets the number appended to CANON (with its source) or gets
-fixed. Honest-annotation rule and canon are the same rule.
+BUILD SPEC rows (figures ON?, killer + slot count); open the master plan only
+when the brief is missing. Honor the BUILD SPEC's Destination row: `publish`
+builds follow the packaging skill's asset rules (indexed, data-carrying
+files); `personal` builds skip the publish gates. Titles and callouts quote
+canon numbers verbatim — a figure asserting a number that isn't in CANON gets
+the number appended to CANON (with its source) or gets fixed. Honest-
+annotation rule and canon are the same rule.
 
-## The factory pattern
+## Figure slots (plan before you write)
 
-One script (`make_figures.py`) generates ALL figures:
-- Shared rcParams style block at top (palette, spines off, title weight) → coherent set
-- One function per figure; `save(fig, name)` helper with `bbox_inches="tight"`
-- Import or re-implement experiment logic so numbers come from real runs
-- **Cache intermediate data to JSON** (`loop_trace.json`) so figures regenerate offline
-- Matplotlib `Agg` backend for headless runs; `dpi≈130`, `bbox_inches="tight"`
+Before writing a chapter (or when a written chapter reads text-heavy), scan
+the outline and mark a slot per mechanism section:
+
+```
+<!-- FIG slot: <the claim the figure must demonstrate> (data: <experiment>) -->
+```
+
+Rules:
+- §3 (mechanism built from zero), §4 (mechanism in depth), §5 (worked
+  example), §6 (failure modes) are slot territory — aim for one figure each
+- a slot without a citable claim and a backing dataset is cut, never filled
+  with decoration
+- the killer failure-figure is mandatory and occupies one slot (usually §6)
+- structure (pipelines, loops, decision trees) is **Mermaid inline in the
+  .md** — pure text, no dataset needed, does not consume a slot
+
+## The data-first factory pattern
+
+Experiments and figures are **separate build steps** — editing a figure must
+never re-run the experiments:
+
+1. `make data` — `figures/src/experiments.py` runs the experiment logic and
+   writes `figures/data/<name>.csv` (header row = column names). This is the
+   published `figure.data` contract (spec v1.2). Intermediate JSON caches
+   live in `verify/runs/` or `figures/src/` — never in `figures/data/`.
+2. `make figures` — `figures/src/make_figures.py` reads **only** the cached
+   CSVs and renders. One function per figure; the shared kit
+   (`figures/src/figure_kit.py`) owns style, save, mechanical QA, logging.
+
+```python
+import figure_kit as fk
+cfg = fk.init()                                   # settings from figure_config.json
+header, rows = fk.read_data("m01_chunk_recall")   # cached data only
+fig, ax = fk.new_figure("m01_chunk_recall", figsize=(6.0, 3.2))
+ax.plot(...)                                      # real columns, not blobs
+fk.save(fig, "m01_chunk_recall")                  # svg+png + QA + log
+raise SystemExit(fk.finish())                     # contact sheet + summary + exit code
+```
+
+- All settings (dpi, formats, palette, QA thresholds, contact-sheet grid)
+  live in `figures/src/figure_config.json` — no magic numbers in code.
+- `fk.save()` **fails the build** when no data file backs the figure —
+  figures from made-up data are mechanically impossible, not just banned.
+- Every save logs one line; warnings print and land on the contact sheet —
+  never silent.
+- Multi-panel grids (one asset, several panels) are the cheap way to show a
+  staged mechanism; a killer + happy-path **pair from the same run** is the
+  cheapest strong lesson — one flag flip, and the contrast is the point.
 
 ## Figure types that earn their place in training material
 
@@ -655,15 +725,16 @@ One script (`make_figures.py`) generates ALL figures:
 | Space/geometry scatter (PCA) | embeddings, clusters | label points; real data, not blobs |
 | Tradeoff curve | cost/latency/quality vs knob | annotate the knee/inflection point |
 | "Ribbon" layout diagram | chunking, windows, boundaries | show the failure *visibly* |
+| Killer + happy-path pair | the same run, fix on/off | one flag flip — the contrast teaches |
 | Mock dashboard | metric sets | each panel = one incident it catches |
-| Flowchart/state diagram (Mermaid) | pipelines, loops, decision trees | inline in md; `{scale: 0.5}` default |
+| Flowchart/state diagram (Mermaid) | pipelines, loops, decision trees | inline in md; `{scale: 0.5}` default; not a data figure |
 
-## Interactive knobs (optional — spec v1.1 `figure.params`)
+## Interactive knobs (optional — spec v1.2 `figure.params`)
 
 A figure whose mechanism rewards exploration MAY ship a `<name>.params.json`
-next to it (same stem as the SVG): the consumer's data explorer re-renders the
-chart from the figure's `data/` columns when the learner drags a knob — the
-brilliant-lesson effect, with zero new asset generation.
+next to it (same stem as the SVG): the consumer's data explorer re-renders
+the chart from the figure's `data/` columns when the learner drags a knob —
+the brilliant-lesson effect, with zero new asset generation.
 
 ```json
 { "params": [
@@ -673,28 +744,39 @@ brilliant-lesson effect, with zero new asset generation.
   "note": "drag to watch recall degrade as windows cut the answer sentence" }
 ```
 
-Rules: `column` values MUST exist in the figure's `data/` file (the validator
-won't check semantics — the data explorer will fail loudly, so check by hand);
-params are a **derivative of the same data** — never new data, never a second
-experiment; the canonical static SVG stays the drill anchor and the killer
-figure. One or two knobs per figure — a dashboard is not a teaching figure.
+Rules: `column` values MUST exist in `figures/data/<name>.csv`'s header —
+**the package validator enforces this mechanically** (spec v1.2: columns,
+`min < max`, `step > 0`, `default` in range), so a dangling knob fails
+`make package` instead of the learner's explorer; params are a **derivative
+of the same data** — never new data, never a second experiment; the
+canonical static SVG stays the drill anchor and the killer figure. One or
+two knobs per figure — a dashboard is not a teaching figure.
 
 ## The killer-figure rule
 
-Each module gets **one figure that shows the failure** — not the happy path.
-Example: a chunking "ribbon" where the answer sentence is visibly cut in half by
-chunk windows. Learners recall the *shape of the failure* under pressure. Decide
-per module: "what does the core failure *look like*?" — then draw exactly that.
+Each module's mandatory anchor: **one figure that shows the failure** — not
+the happy path. Example: a chunking "ribbon" where the answer sentence is
+visibly cut in half by chunk windows. Learners recall the *shape of the
+failure* under pressure. Decide per module: "what does the core failure
+*look like*?" — then draw exactly that. The slots around it add the
+positive-space views (mechanism build-up, worked example, tradeoff curve)
+that the killer alone cannot carry.
 
 ## Visual QA (mandatory, non-negotiable)
 
-Render → **look at every figure** (open the PNG). Check:
+The kit ends every run with a **contact sheet**
+(`verify/qa_figures_contact_sheet.png` — every figure in one grid, warnings
+badged in red). Look at the sheet first; then open any figure individually
+that is warn-flagged or that the text makes a load-bearing claim about. Check:
 - Labels legible at slide/doc size? (shrink test: does it survive 50% zoom?)
 - Does the highlighted element actually show the claimed pattern?
 - No clipped axes/labels/legends; annotations don't overlap data
-- White background for embedding on dark slides → mount in a white "figure card"
-- Honest annotation: if the chart's callout says "drops 11 points", the data must
-  actually drop 11 points (charts that lie in training material are poison)
+- Honest annotation: if the chart's callout says "drops 11 points", the data
+  must actually drop 11 points (charts that lie in training material are
+  poison)
+
+White backgrounds are enforced by the kit; dark slides mount figures in
+white "figure cards" (see the slides skill).
 
 ## Mermaid conventions (for inline diagrams)
 
@@ -706,11 +788,13 @@ Render → **look at every figure** (open the PNG). Check:
 
 | Mistake | Fix |
 |---|---|
-| Figures from made-up data | Generate from the experiment's actual run |
-| All figures, no anchors | One killer failure-figure per module |
-| Skipping visual inspection | Render → look → fix → re-render, every time |
-| Inconsistent style across figures | Shared rcParams block, one factory script |
-| Decorative diagrams | Every figure cited from the text at point-of-use |
+| Figures from made-up data | `make data` first; `fk.save` refuses a figure with no data file |
+| One figure per module, then walls of text | killer + slots: ~1 figure per mechanism section (target 3–6/chapter) |
+| All figures, no anchors | the killer failure-figure is mandatory — slots never replace it |
+| Figure edits re-running experiments | data-first: `make data` (once) → `make figures` (often) |
+| Skipping visual inspection | contact sheet → look → fix → re-render, every time |
+| Inconsistent style across figures | the kit's shared style, one `figure_config.json` |
+| Decorative diagrams | every figure cited from the text at point-of-use |
 
 ---
 
@@ -914,8 +998,6 @@ it and the discipline that keeps them honest:
   sentences for punch, ellipses before a cliffhanger beat, one-word sentences
   for the reveal.
 
-Sound design is optional production value — brand cues, music rules, voice blends, master chain: [references/TTS-STACK.md](references/TTS-STACK.md). Load it once at sound-design setup, not on every audio build.
-
 ## Episode QA (listen-level, before the sample gate ships)
 
 - **Open-loop check:** the question planted in the first 30 s is answered before
@@ -968,8 +1050,11 @@ thesis + one number + ends on mechanism) → next
   bank + the learner's own ledger state — a static pre-rendered mix is a
   convenience, never the mechanism (spec §6).
 
-TTS/STT stack, sound design, and the mastering chain: [references/TTS-STACK.md](references/TTS-STACK.md) — load when choosing the stack or running the voice sample gate; the pipeline rules below do not depend on it.
-
+TTS/STT stack, sound design (optional production value — brand cues, music
+rules, voice blends, master chain), and the mastering chain:
+[references/TTS-STACK.md](references/TTS-STACK.md) — load once at stack choice
+/ voice sample gate / sound-design setup, not on every audio build; the
+pipeline rules below do not depend on it.
 
 **Sample gate before batch:** render ONE test paragraph in 3–4 voices
 (Kokoro voice A / voice B / Piper / `say`), have the learner pick, *then* batch.
@@ -1055,7 +1140,7 @@ The audio SKILL.md's pipeline + QA rules do not depend on this file.
 
 | Choice | Stack | Notes |
 |---|---|---|
-| Quality | **Kokoro** (82M, Apache-2.0 code+weights) via `kokoro-onnx` (0.6.x) + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | Still the top open model (TTS Arena). Models: `kokoro-v1.0.onnx` 326 MB — or **fp16 (164 MB, spectral corr 0.999 vs fp32)** when download time matters; int8 (114 MB, 0.916) is a last resort |
+| Quality | **Kokoro** (82M, Apache-2.0 code+weights) via `kokoro-onnx` (0.6.x) + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | Still the top open model (TTS Arena). Models: **fp16 (`kokoro-v1.0.onnx` 164 MB, spectral corr 0.999 vs fp32) is the default** — it halves first-run download for no audible cost; fp32 (326 MB) only when a pipeline demands it; int8 (114 MB, 0.916) is a last resort |
 | Multilingual | `kokoro-v1.1-zh.onnx` + `misaki[zh]` (Chinese+English); `misaki.espeak` G2P for fr/es/it/pt/hi on v1.0 | Pick model + voices from the manifest's `language` field; non-English voices need a listening sample gate of their own |
 | Fallback | Piper (`piper-tts`) → macOS `say` premium voices | Piper = fast/robotic; **note:** the maintained fork (`OHF-Voice/piper1-gpl`) is GPL-3.0 — the archived `rhasspy/piper` was MIT. `say` = decent, zero-install |
 | Avoid | Chatterbox (retired/archived Aug 2026), XTTS-v2 (CPML non-commercial), F5-TTS weights (CC-BY-NC) | Nothing non-commercial or unmaintained rides in a shipped package |
@@ -1065,7 +1150,8 @@ The audio SKILL.md's pipeline + QA rules do not depend on this file.
 | STT (optional engine) | **Parakeet TDT 0.6B** v2 (EN, 6.05 % WER vs whisper large-v3 7.44 %) / v3 (25 European langs) via `sherpa-onnx` (CPU) or FluidAudio (Apple ANE, ~20× RT) | ~640 MB INT8; ideal for the drill loop's clean single-speaker mic audio; opt-in `--engine`, whisper.cpp stays the default |
 | Glue | `ffmpeg` / `ffprobe` | durations, decode checks, mp3 conversion, loudness, Opus |
 
-**Sample gate before batch:** render ONE test paragraph in 3–4 voices
+**Sample gate before batch:** render ONE test paragraph in 3–4 voices, have the
+learner pick, then batch — full procedure in the audio SKILL.md's sample gate.
 
 ## Restrained sound design (production value without gimmicks)
 
@@ -1259,10 +1345,11 @@ quiz compiles from the speakable items only (`scripts/tts_quiz.py`).
 These are contract, not style — a consumer's engine and the packaging
 pre-flight enforce them:
 
-- **Concept ids** — ONE concept per module, `c<module number>.1` (module M03 →
-  concept `c03.1`); every item's `concept` field references these ids. The ids
-  are stable across versions (a consumer's mastery ledger keys on them —
-  renaming orphans learner history).
+- **Concept ids** — the manifest's concept ids for this module, `c<module
+  number>.<n>` (module M03 → `c03.1`, plus `c03.2`… when the manifest carries
+  more than one concept for the module); every item's `concept` field
+  references one of these ids. The ids are stable across versions (a
+  consumer's mastery ledger keys on them — renaming orphans learner history).
 - **Item `type`** — every item carries a `type` from the consumer's known set:
   `free_recall`, `number_meaning`, `mechanism_why`, `contrast`, `scenario`,
   `trap`. An item without a type degrades to a generic recall card at serve

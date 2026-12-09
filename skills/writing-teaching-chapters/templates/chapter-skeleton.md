@@ -25,6 +25,9 @@ must earn its place.>
 Analogies made precise — state where the analogy breaks. Predict-first prompts at
 key junctures: "Before reading on: what do you think happens if...?">
 
+<!-- FIG slot: <the claim this figure demonstrates> (data: <experiment/dataset>) —
+     ~1 figure per mechanism section (§3–§6); see creating-training-figures. -->
+
 **In 60 seconds:** *<plain-language translation for a non-technical stakeholder — one per load-bearing concept (CANON glossary terms + keystone terms), at first introduction, ≤150 words, one analogy max + where it breaks>*
 
 ## 4. <The mechanism in depth>
@@ -32,15 +35,26 @@ key junctures: "Before reading on: what do you think happens if...?">
 <Depth layer: the parts practitioners argue about. Embed figures at
 point-of-use — referenced from the text, not collected in a gallery.>
 
+<!-- FIG slot: <the claim this figure demonstrates> (data: <experiment/dataset>) —
+     this is prime slot territory; the mechanism's argumentative depth usually
+     earns a figure the cold open doesn't. -->
+
 ## 5. Worked example — <name>, all the way to numbers
 
 <A complete numerical walkthrough, by hand, end to end. Numbers over adjectives.
 If the domain has cost/latency/score arithmetic, compute it here.>
 
+<!-- FIG slot: <the claim this figure demonstrates> (data: <experiment/dataset>) —
+     the worked example's arithmetic plotted = the numbers become a shape. -->
+
 ## 6. Failure modes as stories
 
 <Real or realistic incidents: symptom → how it surfaced → diagnosis method →
 root cause → layered fix → the permanent mechanism that prevents recurrence.>
+
+<!-- FIG slot: <the failure, shown visibly> (data: <experiment/dataset>) —
+     the KILLER figure usually lands here: the shape of the failure is the
+     module's mandatory anchor (creating-training-figures). -->
 
 ## 7. Tradeoff reasoning — why the alternatives lose
 

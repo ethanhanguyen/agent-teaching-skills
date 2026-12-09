@@ -26,6 +26,22 @@ idempotent: already-fresh projects report `FRESH`.
 
 ## Convention changelog
 
+### spec v1.2 — figure data contract + figure factory kit (2026-12)
+
+The figures layer's cost structure changes: experiments run once (`make
+data` → `figures/data/*.csv`), figures are derivatives of the cached data,
+and density gets a floor instead of a cap. **Nothing is required for
+existing packages** — every validator change is additive and fires only
+where the assets exist.
+
+| Change | Migration |
+|---|---|
+| `figure.data` pinned to CSV with a header row; `figure.params` `column` values validated against it mechanically (the old "check by hand" note is gone), plus `min < max`, `step > 0`, `default` in range | move JSON caches out of `figures/data/` (they stay home in `verify/runs/` or `figures/src/`); export CSVs; fix the columns the validator names |
+| A published figure without its data companion warns; `figure.params` without a sibling figure or data companion warns; non-CSV `figure.data` warns | add `figures/data/<same-stem>.csv` next to figures that ship |
+| Scaffold ships the figure factory: `figures/src/figure_kit.py` (shared kit: style/save/mechanical QA/logging/contact sheet from `figure_config.json`), starter `experiments.py` + `make_figures.py`; new stamp-guarded `make data` target; `make figures` reads cached CSVs only — figure edits never re-run experiments | adopt via doctor (`refresh` or `.new` merge); wire an existing `make_figures.py` onto the kit (`fk.init` / `read_data` / `save` / `finish`) |
+| The visual-QA sweep renders one contact sheet (`verify/qa_figures_contact_sheet.png`, warnings badged) — inspect the sheet, then look individually only at flagged figures | add `verify/qa_figures_contact_sheet.png` to the project `.gitignore` |
+| Exporter emits `spec_version: 1.2`; older consumers degrade gracefully (spec §0) | nothing — re-export when you next package |
+
 ### spec v1.1 — material-role changes (2026-12, ADR-027)
 
 Role decisions decided with the material-role criteria (audience gate +

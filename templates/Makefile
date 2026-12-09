@@ -18,13 +18,14 @@ DEST ?= personal
 PY ?= uv run --quiet python
 UV_PY := uv run --quiet
 
-.PHONY: all notebooks exercises figures audio quiz-audio slides-pdf pdf qa coherence provenance package clean help
+.PHONY: all data notebooks exercises figures audio quiz-audio slides-pdf pdf qa coherence provenance package clean help
 
 help:
 	@echo "make all        - qa + coherence, then pdf for personal builds (skipped gracefully when Chrome is missing; always skipped on publish)"
 	@echo "make notebooks   - build .ipynb from notebooks/src/*.py (stamp-guarded)"
 	@echo "make exercises   - run hidden test batteries on reference solutions (exercises_qa.py)"
-	@echo "make figures     - generate all figures from experiment code (stamp-guarded)"
+	@echo "make data       - run experiments.py → figures/data/*.csv (figures never invent data)"
+	@echo "make figures    - generate all figures from cached data (stamp-guarded; emits the QA contact sheet)"
 	@echo "make audio       - regenerate all MP3s from audio/scripts/ (stamp-guarded; one shared uv env)"
 	@echo "make quiz-audio  - compile the recall quiz from drills/drill_bank.json (tts_quiz.py; stamp-guarded)"
 	@echo "make slides-pdf  - export all decks to slides/pdf/ (parallel, up to 3 at a time)"
@@ -40,6 +41,7 @@ help:
 
 # --- phony aliases over stamp-guarded file targets ---------------------------
 notebooks: notebooks/.built
+data: figures/.data_built
 figures: figures/.built
 audio: audio/.built
 quiz-audio: audio/.quiz_built
@@ -47,7 +49,14 @@ quiz-audio: audio/.quiz_built
 notebooks/.built: $(wildcard notebooks/src/*.py) notebooks/build_notebooks.py
 	@mkdir -p verify; _s=$$(date +%s); (cd notebooks && $(PY) build_notebooks.py); _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; [ $$_rc -eq 0 ] && touch $@ || true; exit $$_rc
 
-figures/.built: $(wildcard figures/src/*.py)
+# data-first split (creating-training-figures): experiments run once and write
+# figures/data/*.csv; `make figures` reads ONLY those CSVs — editing a figure
+# never re-runs an experiment. The kit ends the run with the QA contact sheet
+# in verify/ (one look covers every figure).
+figures/.data_built: $(wildcard figures/src/experiments*.py) figures/src/figure_kit.py
+	@mkdir -p verify; _s=$$(date +%s); (cd figures/src && $(UV_PY) --with matplotlib --with numpy --with requests python experiments.py); _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; [ $$_rc -eq 0 ] && touch $@ || true; exit $$_rc
+
+figures/.built: $(wildcard figures/src/*.py) figures/src/figure_config.json figures/.data_built $(wildcard figures/data/*.csv)
 	@mkdir -p verify; _s=$$(date +%s); (cd figures/src && $(UV_PY) --with matplotlib --with numpy --with requests python make_figures.py); _rc=$$?; if [ $$_rc -eq 0 ]; then cp figures/*.png slides/public/figs/ 2>/dev/null || true; fi; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; [ $$_rc -eq 0 ] && touch $@ || true; exit $$_rc
 
 # One shared venv instead of a per-script `uv run --with` resolution; the
@@ -116,4 +125,4 @@ package:
 	@mkdir -p verify; _s=$$(date +%s); python3 $(SKILLS_REPO)/scripts/export_package.py . && python3 $(SKILLS_REPO)/scripts/validate_package.py package; _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; exit $$_rc
 
 clean:
-	rm -rf slides/pdf audio/mp3 figures/*.png notebooks/*.ipynb pdf notebooks/.built figures/.built audio/.built audio/.quiz_built
+	rm -rf slides/pdf audio/mp3 figures/*.png figures/data/*.csv figures/.data_built notebooks/*.ipynb pdf notebooks/.built figures/.built audio/.built audio/.quiz_built verify/qa_figures_contact_sheet.png

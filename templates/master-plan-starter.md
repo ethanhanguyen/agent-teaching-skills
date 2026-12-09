@@ -26,6 +26,7 @@ go deeper on demand. **Time:** <N days, ~X min/day>.
 | Depth mix | <Master + recorded / Framework / Skim-only, drill-first> | days + performance moment |
 | Chapters | <count> × ≤<W> words each | days, daily minutes (cap ≈ reading minutes × 200 wpm) |
 | Labs | <count> × ≤<min> each (≈ 30% of daily budget) | daily minutes |
+| Figures | killer + <N> point-of-use slots (≈1 per mechanism section, target 3–6/chapter) | depth mix + section count |
 | Layers ON | <figures / slides / audio / labs / exercises / chapters / quickref> | format preferences |
 | Layers OFF — skip that skill | <...> | format preferences |
 | PDF exports | <pdf-default> | reading preference (phone/print/no-terminal learners) |
