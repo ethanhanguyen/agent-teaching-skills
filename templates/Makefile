@@ -1,5 +1,13 @@
 # Regeneration pipeline — every artifact rebuildable from source.
 # Sources are hand-edited; targets are NEVER hand-edited.
+#
+# Cost controls:
+# - Every build target appends `target | seconds | date` to verify/timings.log
+#   — transcribe the notable durations into verify/build-report.md so the next
+#   build budgets wall-clock from data, not guesses.
+# - notebooks/figures/audio/quiz-audio are stamp-guarded (notebooks/.built …):
+#   they rebuild only when their sources are newer than the stamp. `make clean`
+#   removes the stamps.
 
 # Destination profile — stamped by scaffold.sh (--dest), mirrors the BUILD
 # SPEC's Destination row in 00_MASTER_PLAN.md. personal (default): `make all`
@@ -14,12 +22,12 @@ UV_PY := uv run --quiet
 
 help:
 	@echo "make all        - qa + coherence, then pdf for personal builds (skipped gracefully when Chrome is missing; always skipped on publish)"
-	@echo "make notebooks   - build .ipynb from notebooks/src/*.py"
+	@echo "make notebooks   - build .ipynb from notebooks/src/*.py (stamp-guarded)"
 	@echo "make exercises   - run hidden test batteries on reference solutions (exercises_qa.py)"
-	@echo "make figures     - generate all figures from experiment code"
-	@echo "make audio       - regenerate all MP3s from audio/scripts/"
-	@echo "make quiz-audio  - compile the recall quiz from drills/drill_bank.json (tts_quiz.py)"
-	@echo "make slides-pdf  - export all decks to slides/pdf/"
+	@echo "make figures     - generate all figures from experiment code (stamp-guarded)"
+	@echo "make audio       - regenerate all MP3s from audio/scripts/ (stamp-guarded; one shared uv env)"
+	@echo "make quiz-audio  - compile the recall quiz from drills/drill_bank.json (tts_quiz.py; stamp-guarded)"
+	@echo "make slides-pdf  - export all decks to slides/pdf/ (parallel, up to 3 at a time)"
 	@echo "make pdf         - export chapters/syllabus/quickref/drills to pdf/ (needs Chrome)"
 	@echo "                   (creator-side convenience only — v1.1 packages do NOT"
 	@echo "                    carry text PDFs; the platform derives them from HTML)"
@@ -27,42 +35,42 @@ help:
 	@echo "make provenance  - check every CANON fact has typed provenance (truth gate)"
 	@echo "make coherence   - check layers against MASTER_PLAN CANON (drift gate; runs provenance first)"
 	@echo "make package     - assemble + validate the Course Package (needs manifest.src.json)"
-	@echo "make clean       - remove generated artifacts"
+	@echo "make clean       - remove generated artifacts + stamps"
+	@echo "  (every build target logs its duration to verify/timings.log)"
 
-notebooks:
-	cd notebooks && $(PY) build_notebooks.py
+# --- phony aliases over stamp-guarded file targets ---------------------------
+notebooks: notebooks/.built
+figures: figures/.built
+audio: audio/.built
+quiz-audio: audio/.quiz_built
 
-exercises:
-	$(UV_PY) --with pytest python scripts/exercises_qa.py exercises
+notebooks/.built: $(wildcard notebooks/src/*.py) notebooks/build_notebooks.py
+	@mkdir -p verify; _s=$$(date +%s); (cd notebooks && $(PY) build_notebooks.py); _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; [ $$_rc -eq 0 ] && touch $@ || true; exit $$_rc
 
-figures:
-	cd figures/src && $(UV_PY) --with matplotlib --with numpy --with requests python make_figures.py
-	cp figures/*.png slides/public/figs/ 2>/dev/null || true
+figures/.built: $(wildcard figures/src/*.py)
+	@mkdir -p verify; _s=$$(date +%s); (cd figures/src && $(UV_PY) --with matplotlib --with numpy --with requests python make_figures.py); _rc=$$?; if [ $$_rc -eq 0 ]; then cp figures/*.png slides/public/figs/ 2>/dev/null || true; fi; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; [ $$_rc -eq 0 ] && touch $@ || true; exit $$_rc
 
-audio:
-	cd audio && python3 make_txt.py 2>/dev/null || true
-	cd audio && for s in scripts/*.md; do \
-	  uv run --quiet --with kokoro-onnx --with soundfile --with espeakng-loader \
-	    --with phonemizer-fork python tts2.py "$$s" & \
-	done; wait
-	cd audio && uv run --quiet --with kokoro-onnx --with soundfile --with espeakng-loader \
-	  --with phonemizer-fork python make_dialogue.py
+# One shared venv instead of a per-script `uv run --with` resolution; the
+# per-script processes stay (each loads its own model — that parallelism is
+# the point), the env resolution happens once.
+audio/.built: $(wildcard audio/scripts/*.md audio/tts2.py audio/make_dialogue.py audio/make_txt.py)
+	@mkdir -p verify; _s=$$(date +%s); (cd audio && python3 make_txt.py 2>/dev/null || true); (cd audio && { uv venv --quiet .venv 2>/dev/null || true; uv pip install --quiet --python .venv/bin/python kokoro-onnx soundfile espeakng-loader phonemizer-fork; }); (cd audio && for s in scripts/*.md; do .venv/bin/python tts2.py "$$s" & done; wait); (cd audio && .venv/bin/python make_dialogue.py); _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; [ $$_rc -eq 0 ] && touch $@ || true; exit $$_rc
 
 # v1.1: the recall quiz is COMPILED from the drill bank — never hand-authored
 # (spec §6). Runs after the bank exists; the exporter transcodes wav → Opus.
-quiz-audio:
-	$(UV_PY) --with kokoro-onnx --with soundfile --with espeakng-loader \
-	  --with phonemizer-fork python scripts/tts_quiz.py . \
-	  --voice $${QUIZ_VOICE:-af_heart}
+audio/.quiz_built: $(wildcard drills/drill_bank.json) scripts/tts_quiz.py
+	@mkdir -p verify; _s=$$(date +%s); $(UV_PY) --with kokoro-onnx --with soundfile --with espeakng-loader --with phonemizer-fork python scripts/tts_quiz.py . --voice $${QUIZ_VOICE:-af_heart}; _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; [ $$_rc -eq 0 ] && touch $@ || true; exit $$_rc
 
+# --wait-until networkidle is mandatory (Mermaid exports blank without it);
+# decks export in parallel (3 at a time) instead of one serial Chromium per deck.
 slides-pdf:
-	cd slides && for f in 0*.md; do \
-	  npx slidev export "$$f" --output "pdf/$${f%.md}.pdf" \
-	    --timeout 180000 --wait 3000 --wait-until networkidle; \
-	done
+	@mkdir -p verify; _s=$$(date +%s); (cd slides && mkdir -p pdf && decks=$$(ls 0*.md 2>/dev/null); if [ -n "$$decks" ]; then printf '%s\n' "$$decks" | xargs -P 3 -I{} sh -c 'f="{}"; npx slidev export "$$f" --output "pdf/$${f%.md}.pdf" --timeout 180000 --wait 3000 --wait-until networkidle'; fi); _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; exit $$_rc
+
+exercises:
+	@mkdir -p verify; _s=$$(date +%s); $(UV_PY) --with pytest python scripts/exercises_qa.py exercises; _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; exit $$_rc
 
 qa:
-	$(PY) scripts/lab_qa.py notebooks
+	@mkdir -p verify; _s=$$(date +%s); $(PY) scripts/lab_qa.py notebooks; _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; exit $$_rc
 
 pdf:
 	@files=""; \
@@ -105,8 +113,7 @@ provenance:
 SKILLS_REPO ?= $(HOME)/agent-teaching-skills
 
 package:
-	python3 $(SKILLS_REPO)/scripts/export_package.py .
-	python3 $(SKILLS_REPO)/scripts/validate_package.py package
+	@mkdir -p verify; _s=$$(date +%s); python3 $(SKILLS_REPO)/scripts/export_package.py . && python3 $(SKILLS_REPO)/scripts/validate_package.py package; _rc=$$?; _e=$$(date +%s); printf '%s | %ss | %s\n' "$@" "$$((_e-_s))" "$$(date '+%F %T')" >> verify/timings.log; exit $$_rc
 
 clean:
-	rm -rf slides/pdf audio/mp3 figures/*.png notebooks/*.ipynb pdf
+	rm -rf slides/pdf audio/mp3 figures/*.png notebooks/*.ipynb pdf notebooks/.built figures/.built audio/.built audio/.quiz_built

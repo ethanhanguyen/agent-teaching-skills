@@ -7,7 +7,7 @@ The audio SKILL.md's pipeline + QA rules do not depend on this file.
 
 | Choice | Stack | Notes |
 |---|---|---|
-| Quality | **Kokoro** (82M, Apache-2.0 code+weights) via `kokoro-onnx` (0.6.x) + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | Still the top open model (TTS Arena). Models: `kokoro-v1.0.onnx` 326 MB — or **fp16 (164 MB, spectral corr 0.999 vs fp32)** when download time matters; int8 (114 MB, 0.916) is a last resort |
+| Quality | **Kokoro** (82M, Apache-2.0 code+weights) via `kokoro-onnx` (0.6.x) + `soundfile` + `espeakng-loader` + `phonemizer-fork` (uv `--with`) | Still the top open model (TTS Arena). Models: **fp16 (`kokoro-v1.0.onnx` 164 MB, spectral corr 0.999 vs fp32) is the default** — it halves first-run download for no audible cost; fp32 (326 MB) only when a pipeline demands it; int8 (114 MB, 0.916) is a last resort |
 | Multilingual | `kokoro-v1.1-zh.onnx` + `misaki[zh]` (Chinese+English); `misaki.espeak` G2P for fr/es/it/pt/hi on v1.0 | Pick model + voices from the manifest's `language` field; non-English voices need a listening sample gate of their own |
 | Fallback | Piper (`piper-tts`) → macOS `say` premium voices | Piper = fast/robotic; **note:** the maintained fork (`OHF-Voice/piper1-gpl`) is GPL-3.0 — the archived `rhasspy/piper` was MIT. `say` = decent, zero-install |
 | Avoid | Chatterbox (retired/archived Aug 2026), XTTS-v2 (CPML non-commercial), F5-TTS weights (CC-BY-NC) | Nothing non-commercial or unmaintained rides in a shipped package |
@@ -17,7 +17,8 @@ The audio SKILL.md's pipeline + QA rules do not depend on this file.
 | STT (optional engine) | **Parakeet TDT 0.6B** v2 (EN, 6.05 % WER vs whisper large-v3 7.44 %) / v3 (25 European langs) via `sherpa-onnx` (CPU) or FluidAudio (Apple ANE, ~20× RT) | ~640 MB INT8; ideal for the drill loop's clean single-speaker mic audio; opt-in `--engine`, whisper.cpp stays the default |
 | Glue | `ffmpeg` / `ffprobe` | durations, decode checks, mp3 conversion, loudness, Opus |
 
-**Sample gate before batch:** render ONE test paragraph in 3–4 voices
+**Sample gate before batch:** render ONE test paragraph in 3–4 voices, have the
+learner pick, then batch — full procedure in the audio SKILL.md's sample gate.
 
 ## Restrained sound design (production value without gimmicks)
 

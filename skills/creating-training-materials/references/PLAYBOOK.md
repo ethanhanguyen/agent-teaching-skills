@@ -11,7 +11,7 @@ expand before compressing → build one layer per job → hold one canon across
 layers → size the build from the learner's parameters → make every claim runnable →
 author natively per medium → graft on retention → drill to a measurable bar.**
 
-## The 12 principles
+## The 15 principles
 
 ### 1. Start from the performance, not the content
 Ask: what will the learner *do*, under pressure, on the day? Build backwards from
@@ -120,6 +120,12 @@ The gates make quality mechanical; make the *spend* mechanical too:
   (drill bank, exercise statements/tests, manifest fields, figure scripts),
   scripts for everything mechanical. The BUILD SPEC's routing row records the
   mapping; every degradation-catching gate stays at full strength.
+
+- **Budget the clock like the tokens** — long poles (TTS ≈ 3× real-time on
+  CPU, quiz compilation ≈ 1 min per bank item, slide exports ≈ 30–60 s per
+  deck) start early and run in the background, not as a serial tail; the
+  Makefile stamps make regeneration incremental, and `verify/timings.log`
+  keeps the cost visible for the next build's latency row.
 
 Quality rule: token economy never waives a gate — it removes waste the gates
 were never measuring.

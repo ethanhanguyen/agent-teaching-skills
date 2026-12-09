@@ -168,7 +168,8 @@ builds don't ship them (`--include-masterplan` opts back in explicitly).
 | Shipping MP3 because ffmpeg is missing | Install ffmpeg (brew install ffmpeg); Opus halves transfer cost |
 | Inventing a concept graph from memory | Derive from the prioritization table + module scopes |
 | Packaging with unprovenanced CANON facts | `make coherence` runs the provenance gate first — fix the facts, not the package |
-| Exporting without QA receipts | Package ships unbadged; usually not what you want || Deck content differing from drill_bank.json | The bank is derived from the deck, one item per card, verbatim questions |
+| Exporting without QA receipts | Package ships unbadged; usually not what you want |
+| Deck content differing from drill_bank.json | The bank is derived from the deck, one item per card, verbatim questions |
 | Packaging a test battery that never ran (v1.1) | `scripts/exercises_qa.py` first — `verify/exercises.json` or the package ships unbadged with a warning |
 | Hand-carrying 00_MASTER_PLAN.md or text PDFs into the package (v1.1) | Don't — the manifest carries the plan's projections; PDFs are platform-derived. Both warn; the exporter excludes them by default |
 | Re-authoring quiz audio from memory (v1.1) | Compile it from the bank: `scripts/tts_quiz.py` — verbatim by construction |

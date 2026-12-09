@@ -65,7 +65,8 @@ protocol walkthroughs, test-suite specs. Each must add mechanism or arithmetic �
 no elaboration for length. Omit freely for standalone chapters.>
 
 ## N. Retrieval practice
-<!-- N = 10 in the standard 11-part spine; renumber if Extended sections exist. -->
+<!-- N = 10 when no Extended sections are included; 11 (or later) when they
+     are — renumber Go-deeper to follow. Two sections never share a number. -->
 <!-- Header "Lab:" line: omit if this chapter ships without a lab — say so. -->
 
 **Say it out loud, no notes:**

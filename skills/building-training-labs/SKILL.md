@@ -45,7 +45,9 @@ import numpy as np   # real code cell
 ```
 
 Converter (~30 lines, nbformat): parse markers → cells → write `.ipynb`.
-Keep the converter in the repo (`build_notebooks.py`); notebooks are build artifacts.
+The converter is generated into the project by `scaffold.sh`
+(`notebooks/build_notebooks.py`) — never hand-write it per project; notebooks
+are build artifacts.
 
 ## Non-negotiable lab elements
 

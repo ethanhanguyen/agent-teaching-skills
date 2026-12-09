@@ -102,13 +102,15 @@ shows them, they're optional; this file wins on any conflict.
   prefix `Predict-first:` followed by the question in italics, placed
   **immediately before the fenced code block it predicts**. Example:
 
-  ```markdown
+  ````markdown
   Predict-first: *what does this print — and how many list objects exist?*
 
   ```python
   a = [1, 2, 3]
   b = a
   ```
+
+  ````
 
   Prose variations ("Before reading on: …") don't render as interactive
   predict cells — keep the literal prefix when the chapter wants the cell.

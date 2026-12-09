@@ -103,6 +103,10 @@ with "override any row in your reply" as the only ask.
   format preferences → layers ON/OFF (an OFF layer means its skill is skipped) ·
   level → explain-from-zero density · evidence inventory → story→module map ·
   destination + approvals → the profile rows (Destination / Approvals) ·
+  **long-pole latency → expected minutes per layer** (audio ≈ 3× real-time on
+  CPU; the recall quiz ≈ ~1 min per bank item; slide exports ≈ 30–60 s per
+  deck) — recorded so background jobs are scheduled early instead of
+  discovered at the end of the build ·
   **routing → model class per generation step** (see Model routing below —
   recorded in the BUILD SPEC like every other derived row)
 - **Model routing (cost without quality loss):** the BUILD SPEC's routing row
@@ -155,7 +159,7 @@ row — never silently missing.
 | Audio + drill loop (L3) | **producing-training-audio** (quiz audio compiles from the drill bank) |
 | Drill deck + cheat sheet (L3) | **running-training-drills** |
 
-Use **scaffold.sh** (repo root) to bootstrap the project skeleton first:
+Use **scripts/scaffold.sh** (repo root) to bootstrap the project skeleton first:
 `scaffold.sh <target-dir> "<topic>"` — folders, Makefile, `_llm.py` with stub mode,
 QA harness, templates. Then fill layers with the sub-skills.
 
@@ -184,6 +188,15 @@ tokens; catching drift here means the next module starts from a clean canon
 instead of the whole build inheriting a regeneration burst at Phase 4. Phase 4
 remains the final full gate at unchanged strength.
 
+**Long poles start early, run in the background:** audio synthesis (~3×
+real-time on CPU), quiz compilation (~1 min per bank item), and slide exports
+are minutes-scale jobs. The Makefile stamp-guards them (re-runs only rebuild
+stale sources), so kick each one off as soon as its upstream exists — a
+module's audio script can synthesize while the next module's chapter is
+written — instead of stacking them as a serial tail at the end of the build.
+Every build target appends its duration to `verify/timings.log`; the latency
+row of the BUILD SPEC is where those numbers land for the next build.
+
 ### Phase 4 — Verify (non-negotiable)
 
 - Every runnable artifact gets **executed**: compile-all cells, stub-mode run, one real-API smoke test
@@ -205,6 +218,10 @@ remains the final full gate at unchanged strength.
   with the other receipts. Receipt completeness: the cited `exec:` file must
   actually *contain* the fact's number — if the verify script doesn't print a
   cited value, extend the script until every CANON fact appears in its output
+- **Wall-clock is a receipt too:** every Makefile build target appends
+  `target | seconds | date` to `verify/timings.log` — transcribe the notable
+  durations (synthesis, exports, SMOKE) into the build report, so the next
+  build's latency budget starts from data instead of guesses
 - **Coherence gate:** every number in slides/audio/drills exists in CANON; terms
   match the glossary (no banned synonyms); artifacts cite module IDs (`M03`);
   story IDs used in any layer exist in the CANON story bank (no orphan or

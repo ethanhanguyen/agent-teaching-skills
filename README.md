@@ -47,6 +47,10 @@ mkdir -p ~/.claude/skills
 cp -R agent-teaching-skills/skills/creating-training-materials ~/.claude/skills/
 ```
 
+One caveat: **packaging-training-package** reads `docs/COURSE_PACKAGE_SPEC.md`
+from this repo — copy it standalone only if you keep the repo around (or just
+install all 8 with `install.sh`).
+
 **All 8 + Codex playbook** (auto-detects Claude Code / OpenCode skill dirs):
 ```bash
 git clone https://github.com/ethanhanguyen/agent-teaching-skills.git

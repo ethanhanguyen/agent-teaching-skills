@@ -106,8 +106,6 @@ it and the discipline that keeps them honest:
   sentences for punch, ellipses before a cliffhanger beat, one-word sentences
   for the reveal.
 
-Sound design is optional production value — brand cues, music rules, voice blends, master chain: [references/TTS-STACK.md](references/TTS-STACK.md). Load it once at sound-design setup, not on every audio build.
-
 ## Episode QA (listen-level, before the sample gate ships)
 
 - **Open-loop check:** the question planted in the first 30 s is answered before
@@ -160,8 +158,11 @@ thesis + one number + ends on mechanism) → next
   bank + the learner's own ledger state — a static pre-rendered mix is a
   convenience, never the mechanism (spec §6).
 
-TTS/STT stack, sound design, and the mastering chain: [references/TTS-STACK.md](references/TTS-STACK.md) — load when choosing the stack or running the voice sample gate; the pipeline rules below do not depend on it.
-
+TTS/STT stack, sound design (optional production value — brand cues, music
+rules, voice blends, master chain), and the mastering chain:
+[references/TTS-STACK.md](references/TTS-STACK.md) — load once at stack choice
+/ voice sample gate / sound-design setup, not on every audio build; the
+pipeline rules below do not depend on it.
 
 **Sample gate before batch:** render ONE test paragraph in 3–4 voices
 (Kokoro voice A / voice B / Piper / `say`), have the learner pick, *then* batch.
