@@ -51,8 +51,9 @@ MP3s from killed jobs) are catalogued in the skills' pitfall lists.
 ## Quickstart
 
 ```bash
-# 1. clone and install (creates + links the skill dirs for Claude Code /
-#    OpenCode; generates the Codex playbook)
+# 1. clone and install (auto-detects installed harnesses — creates nothing
+#    for tools you don't use; force with --claude/--opencode/--codex/--all,
+#    preview with --dry-run, remove with --unlink)
 git clone https://github.com/ethanhanguyen/agent-teaching-skills.git
 cd agent-teaching-skills && ./scripts/install.sh
 
@@ -159,9 +160,10 @@ Only for real lab runs. Labs include a stub mode that validates the logic
 without network calls, so the build completes either way.
 
 **Does this work with Codex / other harnesses?**
-Claude Code and OpenCode get the skills natively (`install.sh` creates the
-skill dirs if missing, so it works on a fresh machine). Codex has no skill
-system: `install.sh` generates `codex/TRAINING-PLAYBOOK.md` — add
+Claude Code and OpenCode get the skills natively (`install.sh` detects
+installed harnesses and creates their skill dirs on a fresh machine — and
+creates nothing for harnesses you don't have). Codex has no skill system:
+`./scripts/install.sh --codex` generates `codex/TRAINING-PLAYBOOK.md` — add
 `codex/AGENTS-snippet.md` to your `AGENTS.md` and the same pipeline is
 available as a prompt file.
 

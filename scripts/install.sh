@@ -1,46 +1,115 @@
 #!/usr/bin/env bash
 # install.sh — deploy the skill suite into agent harnesses.
-#   Claude Code: ~/.claude/skills   (symlink; dir created if missing)
-#   OpenCode:    ~/.opencode/skills, ~/.config/opencode/skills (symlink; dir created if missing)
-#   Codex:       no skill system -> generates codex/TRAINING-PLAYBOOK.md (+ AGENTS.md snippet)
-# Usage: install.sh [--unlink]
+#   Claude Code: ~/.claude/skills     (symlink; created if Claude Code is present or --claude)
+#   OpenCode:    ~/.opencode/skills and/or ~/.config/opencode/skills (whichever layout exists)
+#   Codex:       no skill system -> regenerates codex/TRAINING-PLAYBOOK.md (+ AGENTS.md snippet)
+#
+# Respects $HOME: nothing is created for a harness that isn't installed.
+# Default auto-detects; force with --claude/--opencode/--codex/--all; --dry-run previews.
+#
+# Usage: install.sh [--claude] [--opencode] [--codex] [--all] [--dry-run] [--unlink]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-UNLINK="${1:-}"
+
+CLAUDE=0 OPENCODE=0 CODEX=0 ALL=0 DRYRUN=0 UNLINK=0
+for arg in "$@"; do
+  case "$arg" in
+    --claude)   CLAUDE=1 ;;
+    --opencode) OPENCODE=1 ;;
+    --codex)    CODEX=1 ;;
+    --all)      ALL=1 ;;
+    --dry-run)  DRYRUN=1 ;;
+    --unlink)   UNLINK=1 ;;
+    -h|--help)  echo "usage: install.sh [--claude] [--opencode] [--codex] [--all] [--dry-run] [--unlink]"; exit 0 ;;
+    *) echo "unknown argument: $arg" >&2
+       echo "usage: install.sh [--claude] [--opencode] [--codex] [--all] [--dry-run] [--unlink]" >&2
+       exit 2 ;;
+  esac
+done
+[ "$ALL" = 1 ] && { CLAUDE=1; OPENCODE=1; CODEX=1; }
 
 SKILLS=(creating-training-materials writing-teaching-chapters building-training-labs
         creating-training-figures building-training-slides producing-training-audio
         running-training-drills packaging-training-package)
 
-link_into() {  # $1 = target skills dir
-  local dir="$1"
-  mkdir -p "$dir"
+link_into() {  # $1 = target skills dir (created unless --dry-run)
+  local dir="$1" s src dst
+  [ "$DRYRUN" = 1 ] || mkdir -p "$dir"
   for s in "${SKILLS[@]}"; do
     src="$ROOT/skills/$s"
     dst="$dir/$s"
-    if [ "$UNLINK" = "--unlink" ]; then
-      [ -L "$dst" ] && rm "$dst" && echo "unlinked $dst"
+    if [ "$UNLINK" = 1 ]; then
+      # Only remove links that point into this repo — never a user's own symlink.
+      if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
+        [ "$DRYRUN" = 1 ] || rm "$dst"
+        echo "unlinked $dst"
+      fi
     elif [ -e "$dst" ] && [ ! -L "$dst" ]; then
-      echo "SKIP $dst (real dir exists)"
+      echo "SKIP $dst (real dir exists — not ours to replace)"
     else
-      ln -sfn "$src" "$dst" && echo "linked  $dst -> $src"
+      [ "$DRYRUN" = 1 ] || ln -sfn "$src" "$dst"
+      echo "linked  $dst -> $src"
     fi
   done
 }
 
-if [ "$UNLINK" != "--unlink" ]; then
-  bash "$ROOT/scripts/build-codex.sh"
+prune_empty() {  # remove skills dirs left empty by --unlink (never user content)
+  [ "$DRYRUN" = 1 ] && return 0
+  local d
+  for d in "$HOME/.claude/skills" "$HOME/.opencode/skills" "$HOME/.config/opencode/skills"; do
+    if [ -d "$d" ] && [ -z "$(ls -A "$d")" ]; then rmdir "$d"; fi
+  done
+}
+
+claude_present()   { [ -d "$HOME/.claude" ]; }
+opencode_present() { [ -d "$HOME/.opencode" ] || [ -d "$HOME/.config/opencode" ] || command -v opencode >/dev/null 2>&1; }
+codex_present()    { [ -d "$HOME/.codex" ] || command -v codex >/dev/null 2>&1; }
+
+if [ "$UNLINK" = 1 ]; then
+  link_into "$HOME/.claude/skills"
+  link_into "$HOME/.opencode/skills"
+  link_into "$HOME/.config/opencode/skills"
+  prune_empty
+  echo "done — links removed; empty skill dirs pruned."
+  exit 0
 fi
 
-# Fresh-machine safe: create the skills dir if it doesn't exist yet. The old
-# skip-on-missing behavior made a silent no-op the default outcome for new
-# users — the single most likely way to follow the README and still fail.
-for d in "$HOME/.claude/skills" "$HOME/.opencode/skills" "$HOME/.config/opencode/skills"; do
-  link_into "$d"
-done
+if [ "$CLAUDE" = 0 ] && [ "$OPENCODE" = 0 ] && [ "$CODEX" = 0 ]; then
+  # Auto-detect: install only into harnesses actually on this machine.
+  claude_present   && CLAUDE=1
+  opencode_present && OPENCODE=1
+  codex_present    && CODEX=1
+  if [ "$CLAUDE" = 0 ] && [ "$OPENCODE" = 0 ] && [ "$CODEX" = 0 ]; then
+    echo "no supported agent harness detected — nothing was created." >&2
+    echo "run: ./scripts/install.sh --claude   (or --opencode / --codex / --all)" >&2
+    exit 1
+  fi
+fi
 
-if [ "$UNLINK" = "--unlink" ]; then
-  echo "done — links removed."
+if [ "$CLAUDE" = 1 ]; then
+  claude_present || echo "note: ~/.claude not found — installing anyway (--claude)"
+  link_into "$HOME/.claude/skills"
+fi
+
+if [ "$OPENCODE" = 1 ]; then
+  if [ -d "$HOME/.opencode" ]; then link_into "$HOME/.opencode/skills"; fi
+  if [ -d "$HOME/.config/opencode" ]; then link_into "$HOME/.config/opencode/skills"; fi
+  if [ ! -d "$HOME/.opencode" ] && [ ! -d "$HOME/.config/opencode" ]; then
+    link_into "$HOME/.config/opencode/skills"   # binary present, no config yet — XDG layout
+  fi
+fi
+
+if [ "$CODEX" = 1 ]; then
+  if [ "$DRYRUN" = 1 ]; then
+    echo "codex: (dry-run) would regenerate $ROOT/codex/TRAINING-PLAYBOOK.md"
+  else
+    bash "$ROOT/scripts/build-codex.sh"
+    echo "codex: generated $ROOT/codex/TRAINING-PLAYBOOK.md — add codex/AGENTS-snippet.md to your AGENTS.md"
+  fi
+fi
+
+if [ "$DRYRUN" = 1 ]; then
+  echo "done (dry-run) — nothing was written."
 else
   echo "done — 8 skills installed. Open a NEW agent session so they load."
 fi

@@ -5,6 +5,18 @@ Projects pin their baseline via `skills.lock` (written by `scaffold.sh`);
 `scripts/doctor.sh <project> [--fix]` reconciles projects against a new
 version. See [docs/UPGRADING.md](docs/UPGRADING.md).
 
+## [Unreleased]
+
+- **install.sh**: detection-first install — creates skill dirs only for
+  harnesses actually on the machine (Claude Code / OpenCode / Codex),
+  force with `--claude/--opencode/--codex/--all`, preview with `--dry-run`,
+  `--unlink` now removes only this repo's links and prunes dirs it emptied.
+- **CI**: new fresh-dev smoke gate (`scripts/smoke_install.sh`) — empty-HOME
+  install, scaffold contract substitution, clobber guard.
+- **scaffold.sh**: refuses to overwrite an existing project without `--force`.
+- **profile_lint.py**: whitespace-tolerant needle matching; drills skill
+  concept-id wording restored (fixes CI red that predates v0.1.0).
+
 ## [0.1.0] — 2026-12-09
 
 First tagged release. The 8-skill suite as deployed and hardened across a
