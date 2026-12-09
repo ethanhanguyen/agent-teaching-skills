@@ -22,3 +22,5 @@ jobs:
         run: python3 scripts/selftest.py
       - name: Non-deadlock + profile contract lint
         run: python3 scripts/profile_lint.py
+      - name: Fresh-dev smoke (empty-HOME install, scaffold contract, clobber guard)
+        run: bash scripts/smoke_install.sh

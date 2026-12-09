@@ -51,8 +51,8 @@ MP3s from killed jobs) are catalogued in the skills' pitfall lists.
 ## Quickstart
 
 ```bash
-# 1. clone and install (auto-detects Claude Code / OpenCode skill dirs;
-#    generates the Codex playbook)
+# 1. clone and install (creates + links the skill dirs for Claude Code /
+#    OpenCode; generates the Codex playbook)
 git clone https://github.com/ethanhanguyen/agent-teaching-skills.git
 cd agent-teaching-skills && ./scripts/install.sh
 
@@ -65,13 +65,18 @@ cd agent-teaching-skills && ./scripts/install.sh
 #    layer coherent
 ```
 
-Skills are self-contained — copy a single folder into `~/.claude/skills/` if
-you want only one. One caveat: **packaging-training-package** reads
-`docs/COURSE_PACKAGE_SPEC.md` from this repo, so keep the repo around if you
-install it standalone.
+**Then open a NEW agent session** — harnesses load skills at session start —
+and say: *"create training materials for \<topic\>"*. The orchestrator skill
+runs the phases: **Diagnose → Design → Build → Verify → Drill.**
 
-Then, in an agent session: *"create training materials for \<topic\>"* — the
-orchestrator skill runs the phases: **Diagnose → Design → Build → Verify → Drill.**
+Notes:
+
+- Codex has no skill system: `install.sh` generates
+  `codex/TRAINING-PLAYBOOK.md`; add `codex/AGENTS-snippet.md` to your
+  `AGENTS.md` to wire it in.
+- Prefer a single skill? Only instruction-only ones (e.g.
+  **writing-teaching-chapters**) work as a bare folder copy — the rest call
+  helper scripts from this repo, so keep the clone around.
 
 **Destination profiles** (`personal`/`publish`, `interactive`/`design-gate`)
 decide what "done" means — packaging, preflight gates, PDF exports, stable
@@ -154,9 +159,11 @@ Only for real lab runs. Labs include a stub mode that validates the logic
 without network calls, so the build completes either way.
 
 **Does this work with Codex / other harnesses?**
-Claude Code and OpenCode get the skills natively (`install.sh` auto-detects
-both skill dirs). Codex has no skill system, so `install.sh` generates
-`codex/TRAINING-PLAYBOOK.md` — the same pipeline as a prompt file.
+Claude Code and OpenCode get the skills natively (`install.sh` creates the
+skill dirs if missing, so it works on a fresh machine). Codex has no skill
+system: `install.sh` generates `codex/TRAINING-PLAYBOOK.md` — add
+`codex/AGENTS-snippet.md` to your `AGENTS.md` and the same pipeline is
+available as a prompt file.
 
 **Can I use the output commercially?**
 Yes — MIT. Your training material is yours; these skills just build it.

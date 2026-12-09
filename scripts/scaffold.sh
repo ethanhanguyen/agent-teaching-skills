@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # scaffold.sh — bootstrap a training-material project for any topic in minutes.
-# Usage: scaffold.sh <target-dir> "<topic name>" [--dest personal|publish] [--approvals interactive|design-gate]
+# Usage: scaffold.sh <target-dir> "<topic name>" [--dest personal|publish] [--approvals interactive|design-gate] [--force]
 set -euo pipefail
 
-TARGET="${1:?usage: scaffold.sh <target-dir> \"<topic>\" [--dest personal|publish] [--approvals interactive|design-gate]}"
-TOPIC="${2:?usage: scaffold.sh <target-dir> \"<topic>\" [--dest personal|publish] [--approvals interactive|design-gate]}"
+TARGET="${1:?usage: scaffold.sh <target-dir> \"<topic>\" [--dest personal|publish] [--approvals interactive|design-gate] [--force]}"
+TOPIC="${2:?usage: scaffold.sh <target-dir> \"<topic>\" [--dest personal|publish] [--approvals interactive|design-gate] [--force]}"
 shift 2
 
 # Destination profile — the BUILD SPEC's Destination/Approvals rows; the
@@ -12,11 +12,13 @@ shift 2
 # self-consumed case zero-config (personal + interactive).
 DEST="personal"
 APPROVALS="interactive"
+FORCE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dest) DEST="${2:?--dest needs a value}"; shift 2 ;;
     --approvals) APPROVALS="${2:?--approvals needs a value}"; shift 2 ;;
-    *) echo "unknown argument: $1 (expected --dest/--approvals)" >&2; exit 2 ;;
+    --force) FORCE=1; shift ;;
+    *) echo "unknown argument: $1 (expected --dest/--approvals/--force)" >&2; exit 2 ;;
   esac
 done
 case "$DEST" in
@@ -32,6 +34,13 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"   # repo root
 
 mkdir -p "$TARGET"
 cd "$TARGET"
+
+# Clobber guard: a careless re-run must not destroy a filled-out contract.
+if [ -f 00_MASTER_PLAN.md ] && [ "$FORCE" != 1 ]; then
+  echo "scaffold: refusing to overwrite the existing project at $TARGET" >&2
+  echo "  (00_MASTER_PLAN.md already present — pick a new directory, or pass --force)" >&2
+  exit 1
+fi
 
 # Layer skeleton (L0-L4); verify/provenance holds src: receipts, verify/runs
 # holds measured outputs cited by exec: facts. exercises/ carries the v1.1
@@ -253,7 +262,7 @@ EOF
 
 # skills.lock — conventions baseline; doctor.sh uses it to refresh safely later
 GIT_SHA="$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-sha() { shasum -a 256 "$1" 2>/dev/null | cut -d' ' -f1; }
+sha() { (shasum -a 256 "$1" 2>/dev/null || sha256sum "$1" 2>/dev/null) | cut -d' ' -f1; }
 python3 - "$TARGET/skills.lock" "$GIT_SHA" \
   "scripts/coherence_check.sh:$(sha "$SRC/scripts/coherence_check.sh")" \
   "scripts/provenance_check.py:$(sha "$SRC/scripts/provenance_check.py")" \

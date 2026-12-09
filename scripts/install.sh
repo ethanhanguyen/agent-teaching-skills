@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install.sh — deploy the skill suite into agent harnesses.
-#   Claude Code: ~/.claude/skills   (symlink)
-#   OpenCode:    ~/.opencode/skills (symlink; detected)
+#   Claude Code: ~/.claude/skills   (symlink; dir created if missing)
+#   OpenCode:    ~/.opencode/skills, ~/.config/opencode/skills (symlink; dir created if missing)
 #   Codex:       no skill system -> generates codex/TRAINING-PLAYBOOK.md (+ AGENTS.md snippet)
 # Usage: install.sh [--unlink]
 set -euo pipefail
@@ -32,12 +32,15 @@ if [ "$UNLINK" != "--unlink" ]; then
   bash "$ROOT/scripts/build-codex.sh"
 fi
 
+# Fresh-machine safe: create the skills dir if it doesn't exist yet. The old
+# skip-on-missing behavior made a silent no-op the default outcome for new
+# users — the single most likely way to follow the README and still fail.
 for d in "$HOME/.claude/skills" "$HOME/.opencode/skills" "$HOME/.config/opencode/skills"; do
-  if [ -d "$d" ] || [ "${UNLINK:-}" = "--unlink" ]; then
-    link_into "$d"
-  else
-    echo "note: $d does not exist — skipping (create it or run install again after first use)"
-  fi
+  link_into "$d"
 done
 
-echo "done."
+if [ "$UNLINK" = "--unlink" ]; then
+  echo "done — links removed."
+else
+  echo "done — 8 skills installed. Open a NEW agent session so they load."
+fi
