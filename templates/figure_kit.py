@@ -13,6 +13,10 @@ skill's contract, enforced mechanically here:
   - `finish()` renders the QA contact sheet to
     `verify/qa_figures_contact_sheet.png` (one look covers all figures) and
     returns the process exit code (1 if any error was recorded)
+  - illustrations (no-dataset graphics — Excalidraw/D2/Manim/HTML sources under
+    `figures/src/illustrations/`) join the SAME ledger via `register()`: same
+    contact sheet, same warnings, no CSV requirement (their provenance is the
+    source file, enforced by make_illustrations.py)
 
 Authoring pattern (see make_figures.py):
 
@@ -30,6 +34,7 @@ import csv
 import json
 import math
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -65,6 +70,12 @@ def error(msg: str) -> None:
     print(f"figure-kit | error | {msg}", file=sys.stderr)
 
 
+def error_count() -> int:
+    """Public error counter — sibling orchestrators (make_illustrations.py)
+    track per-stem health without reaching into private state."""
+    return len(_errors)
+
+
 def _cfg(section: str, key: str):
     assert _config is not None, "init() must run first"
     try:
@@ -78,6 +89,12 @@ def _check_name(name: str) -> None:
     if not NAME_RE.match(name):
         _fail(f"bad figure/data name {name!r} — use [A-Za-z0-9_-] only "
               "(the stem keys the .csv/.svg/.png/.params.json family)")
+
+
+def check_name(name: str) -> None:
+    """Public alias — make_illustrations.py enforces the same stem rules
+    for illustration sources without reaching into private kit state."""
+    _check_name(name)
 
 
 # ---------------------------------------------------------------- config/setup
@@ -114,9 +131,10 @@ def init() -> dict:
              "render": {"dpi", "formats", "default_figsize"},
              "qa": {"min_width_in", "min_height_in", "contact_sheet_columns",
                     "contact_sheet_cell_in", "contact_sheet_color",
-                    "contact_sheet_warn_color", "contact_sheet_label_size"}}
+                    "contact_sheet_warn_color", "contact_sheet_label_size"},
+             "illustration": {"enabled", "scale", "exporters"}}
     for section, keys in known.items():
-        for k in cfg[section]:
+        for k in cfg.get(section, {}):
             if k not in keys:
                 print(f"figure-kit | warn | config | {CONFIG_PATH}: "
                       f"unknown setting {section}.{k} — ignored (typo?)",
@@ -234,6 +252,58 @@ def save(fig, name: str, *, data: str | None = None) -> None:
     status = "OK" if not warns else f"{len(warns)} warning(s)"
     print(f"figure-kit | figure | {name} | {'+'.join(written)} | "
           f"data={src}.csv | {status}")
+
+
+# ------------------------------------------------------------ illustrations
+def _png_dims(path: Path) -> tuple[int, int] | None:
+    """PNG IHDR width/height via stdlib only — no new dependency."""
+    try:
+        with path.open("rb") as f:
+            head = f.read(24)
+    except OSError:
+        return None
+    if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", head[16:24])
+
+
+def register(png, svg, name: str, warns: list[str] | None = None) -> None:
+    """Register an ILLUSTRATION (no-dataset graphic) on the same QA ledger as
+    data figures: it lands on the contact sheet and the summary counts it.
+
+    The source contract is enforced by make_illustrations.py (a source file
+    under figures/src/illustrations/ must produce every output); register()
+    only checks the rendered assets. Illustrations carry canon TERMS verbatim
+    but no numbers — there is no dataset to verify a number against.
+    """
+    _check_name(name)
+    png_p, svg_p = Path(png), Path(svg)
+    if not png_p.is_file():
+        _fail(f"register({name!r}): {png_p} missing — the exporter did not "
+              "write the PNG it promised (see make_illustrations.py logs)")
+    warns = list(warns or [])
+    px_floor = 100  # conservative px/inch baseline for the 50% shrink test
+    dims = _png_dims(png_p)
+    if dims:
+        w, h = dims
+        if (w < float(_cfg("qa", "min_width_in")) * px_floor
+                or h < float(_cfg("qa", "min_height_in")) * px_floor):
+            warns.append(f"illustration {w}x{h}px below the {px_floor}px/in "
+                         "shrink-test floor — labels may not survive 50% zoom")
+    else:
+        warns.append("PNG header unreadable — could not size-check the render")
+    paths: dict[str, Path] = {"png": png_p}
+    if svg_p is not None and svg_p.is_file():
+        paths["svg"] = svg_p
+    elif svg_p is not None:
+        warns.append(f"SVG {svg_p} missing though requested — shipping "
+                     "PNG-only is the fallback, not the default (spec §3)")
+    _registry.append({"name": name, "paths": paths, "warns": warns})
+    status = "OK" if not warns else f"{len(warns)} warning(s)"
+    print(f"figure-kit | illustration | {name} | "
+          f"{'+'.join(sorted(paths))} | {status}")
+    for w in warns:
+        print(f"figure-kit | warn | {name} | {w}", file=sys.stderr)
 
 
 def _qa_checks(fig) -> list[str]:

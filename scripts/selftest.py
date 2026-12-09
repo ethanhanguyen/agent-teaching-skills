@@ -333,6 +333,54 @@ def main() -> int:
             for needle in ("without a data companion", "is not CSV"):
                 if needle not in out:
                     failures.append(f"figure-data warn missing {needle!r}:\n{out}")
+
+        # 17. spec v1.3: an illustration (source in figures/src/illustrations/,
+        #     no data companion) exports with kind=illustration and does NOT
+        #     trip the data-companion warning; a plain data-lacking figure in
+        #     the same package still warns (default kind=data is unchanged).
+        illus = make_project(tmp / "illus", broken=False)
+        (illus / "figures" / "src" / "illustrations").mkdir(parents=True)
+        (illus / "figures" / "src" / "illustrations" /
+         "m01_arch.excalidraw").write_text("{}", encoding="utf-8")
+        (illus / "figures" / "m01_arch.svg").write_text("<svg/>",
+                                                        encoding="utf-8")
+        (illus / "figures" / "lonely.svg").write_text("<svg/>",
+                                                      encoding="utf-8")
+        r = run_export(illus)
+        if r.returncode != 0:
+            failures.append(f"illus export failed: {r.stderr or r.stdout}")
+        else:
+            mm = json.loads((illus / "package" / "manifest.json").read_text())
+            kinds = {a["path"]: a.get("kind")
+                     for a in mm["assets"] if a.get("role") == "figure"}
+            if kinds.get("assets/figures/m01_arch.svg") != "illustration":
+                failures.append(f"illustration kind not stamped: {kinds!r}")
+            if kinds.get("assets/figures/lonely.svg") not in (None, "data"):
+                failures.append(f"data figure misclassified: {kinds!r}")
+            v = validate_pkg(illus)
+            out = v.stdout + v.stderr
+            if v.returncode != 0:
+                failures.append(f"illus validate failed:\n{v.stdout}")
+            if "without a data companion" not in out:
+                failures.append("data-companion warning lost — v1.3 "
+                                "illustration exemption broke the data rule")
+            if "m01_arch" in out:
+                failures.append("illustration flagged for a missing data "
+                                "companion it must not have (spec v1.3)")
+            # unknown kind degrades to data (warn), never errors
+            mm = json.loads((illus / "package" / "manifest.json").read_text())
+            for a in mm["assets"]:
+                if a["path"] == "assets/figures/lonely.svg":
+                    a["kind"] = "sketchy"
+            (illus / "package" / "manifest.json").write_text(
+                json.dumps(mm, indent=2, sort_keys=True))
+            v = validate_pkg(illus)
+            out = v.stdout + v.stderr
+            if v.returncode != 0:
+                failures.append("unknown kind must warn, not reject:\n"
+                                f"{v.stdout}")
+            if "unknown kind" not in out:
+                failures.append("unknown figure.kind not reported")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -344,7 +392,9 @@ def main() -> int:
           "--force; --force bundles loudly; publish pre-flight strict "
           "and hinted; revisions id-stable; module refs normalized and "
           "gated; scaffold profile sane; figure.params ↔ figure.data "
-          "contract enforced (spec v1.2)")
+          "contract enforced (spec v1.2); figure.kind illustration "
+          "exempt from the data companion, stamped by the exporter "
+          "(spec v1.3)")
     return 0
 
 

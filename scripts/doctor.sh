@@ -101,6 +101,7 @@ MANAGED=(
   "figures/src/figure_kit.py|templates/figure_kit.py"
   "figures/src/experiments.py|templates/experiments.py"
   "figures/src/make_figures.py|templates/make_figures.py"
+  "figures/src/make_illustrations.py|templates/make_illustrations.py"
   "figures/src/figure_config.json|templates/figure_config.json"
 )
 

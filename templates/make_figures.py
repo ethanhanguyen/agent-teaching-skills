@@ -4,10 +4,15 @@ Run `make data` first (experiments.py → figures/data/*.csv); this script
 reads those CSVs and never re-runs experiments. One function per figure;
 figure_kit owns style, save, mechanical QA, logging, and the QA contact
 sheet. Every figure must be cited from a chapter at point-of-use.
+
+The illustration lane (no-dataset graphics — sources under
+figures/src/illustrations/) renders through make_illustrations.py INTO the
+same run, so the contact sheet covers everything in one look.
 """
 from __future__ import annotations
 
 import figure_kit as fk
+import make_illustrations as ill
 
 cfg = fk.init()
 
@@ -36,4 +41,8 @@ def m01_chunk_recall() -> None:
 
 
 m01_chunk_recall()
+
+# Illustrations render in the same process — one ledger, one contact sheet.
+ill.render_all(cfg)
+
 raise SystemExit(fk.finish())

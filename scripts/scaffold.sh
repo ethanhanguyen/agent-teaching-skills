@@ -68,10 +68,14 @@ cp "$SRC/templates/Makefile" Makefile
 # Figure factory (creating-training-figures skill): the kit is the single
 # implementation of the figure contract; experiments.py + make_figures.py are
 # project-owned starters (make data → make figures, data-first split).
+# make_illustrations.py is the illustration lane orchestrator (spec v1.3):
+# sources under figures/src/illustrations/ join the same QA contact sheet.
 cp "$SRC/templates/figure_kit.py" figures/src/figure_kit.py
 cp "$SRC/templates/experiments.py" figures/src/experiments.py
 cp "$SRC/templates/make_figures.py" figures/src/make_figures.py
+cp "$SRC/templates/make_illustrations.py" figures/src/make_illustrations.py
 cp "$SRC/templates/figure_config.json" figures/src/figure_config.json
+mkdir -p figures/src/illustrations
 
 # Stamp the profile into the Makefile — its `all` target routes by it.
 if grep -q "DEST ?= personal" Makefile; then

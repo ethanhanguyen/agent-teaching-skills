@@ -54,6 +54,27 @@ Check this list **before** generating batches and **before** declaring done.
   the claim the text makes? (A real bug: an attention demo where the highlighted
   word didn't win attention.)
 
+## Illustrations (spec v1.3 lane)
+
+- [ ] **Verify exporter flags with `--help` first** — the same letter means
+  different things per tool: D2's `-s` is *sketch*, mermaid-cli's `-s` is
+  *puppeteer scale*, manim's `-s` is *save last frame*. Assumed flags cost
+  re-runs.
+- [ ] **Illustrations carry terms, never numbers** — no dataset verifies a
+  drawn number; the "drops 11 points" claim belongs to a data figure. Canon
+  terms verbatim, canon numbers out.
+- [ ] **Fonts break silently** — an SVG rendered without its intended font
+  swaps glyphs at raster time (resvg/rsvg font fallback). Embed fonts or ship
+  text as paths; the contact-sheet look is the only reliable catch.
+- [ ] **Playwright screenshots need pinned Chromium + `document.fonts.ready` +
+  fixed `deviceScaleFactor`** — unpinned hosts render differently; the
+  deterministic re-run check (checksum twice) is the proof.
+- [ ] **Manim stills: end the scene at the claimed state** — `-s` saves the
+  LAST frame; a scene that animates past the claim illustrates something else.
+- [ ] **Stem collisions are build errors** — an illustration stem colliding
+  with a `figures/data/<stem>.csv` overwrites a data figure silently if not
+  enforced; make_illustrations.py fails the build instead.
+
 ## Slides
 
 - [ ] **Export always with** `--wait 3000 --wait-until networkidle` — async content

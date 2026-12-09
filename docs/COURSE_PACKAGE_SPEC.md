@@ -1,4 +1,4 @@
-# Course Package Spec — v1.1
+# Course Package Spec — v1.3
 
 > A portable format for finished training material. **Any consumer** can ingest
 > a package conforming to this spec — a learning platform, a static viewer,
@@ -20,6 +20,18 @@
 > SHOULD ship their generating data (warn when missing). Nothing new to
 > author: the checks fire only where the assets already exist; v1.0/v1.1
 > packages validate unchanged.
+>
+> **v1.3 (additive over v1.2):** the **illustration lane** — a `figure` asset
+> MAY declare `kind: "illustration"` (default `kind: "data"`; absent =
+> `data`, so v1.0–v1.2 packages validate unchanged). An illustration is a
+> no-dataset graphic (annotated schematic, visual analogy, icon/stack
+> diagram, mechanism still) whose provenance is its generating SOURCE file,
+> which stays in the workspace (`figures/src/illustrations/`) — sources stay
+> home (spec goal 3). An `illustration`-kind figure is exempt from the
+> `figure.data` companion rule and from `figure.params` (no dataset to
+> re-render); it still requires the `figure` role, index entry, and hash.
+> The exporter stamps `kind` automatically from the workspace's
+> `figures/src/illustrations/` source dir — authors add nothing by hand.
 
 ## 0. Compatibility & openness (normative for consumers)
 
@@ -81,6 +93,9 @@ package/
       <name>.svg
       data/<name>.csv|json          # underlying data, when it exists
       <name>.params.json            # optional (v1.1): interactive knobs — see §3
+                                    # (v1.3: `kind: "illustration"` figures ship
+                                    #  WITHOUT data/ — their source stays in the
+                                    #  workspace under figures/src/illustrations/)
     slides/                         # LEGACY-optional (v1.1): deck PDF exports
       <name>.pdf                    #   (creator rehearsal artifact; hosted builds
                                     #   default OFF; consumers render drills natively)
@@ -132,6 +147,12 @@ Rules:
   `<name>.params.json` (interactive knobs — see §3); the validator enforces
   the knob contract mechanically (every `column` exists in the data header;
   `min < max`, `step > 0`, `default` within `[min, max]`).
+- **SHOULD** (v1.3) — a `figure` asset MAY carry `kind: "illustration"`: a
+  no-dataset graphic whose provenance is its generating source file (kept in
+  the workspace under `figures/src/illustrations/`, never shipped). The
+  data-companion and `figure.params` rules do not apply to it; every other
+  rule (indexed, hashed, SVG-preferred) applies unchanged. Illustrations
+  carry canon terms verbatim and no unprovenanced numbers.
 - **SHOULD** — every module with layers ON has its chapter, figure, drill
   coverage, and (if audio layer ON) its narrated lesson.
 
@@ -205,11 +226,12 @@ absent (never an empty stub).
 the consumer's mastery ledger keys on them. Convention: `c<module#>.<n>` (e.g.
 `c03.2`).
 
-`assets[]`: `{path, sha256, bytes, role, module?, transcript_path?}` —
+`assets[]`: `{path, sha256, bytes, role, module?, transcript_path?, kind?}` —
 `role` ∈ `text.masterplan | text.syllabus | text.chapter | text.quickref |
 text.practice | figure | figure.params | figure.data | slides | audio.lesson |
 audio.quiz | transcript | audio.meta | lab | lab.src | code.exercise |
-code.tests | drills.bank | verify`.
+code.tests | drills.bank | verify`. On `figure` assets, `kind` ∈
+`data | illustration` (v1.3, default/absent = `data`) — see §1's v1.3 note.
 
 > **v1.1 role notes.** The `pdf` role is retired (platform-derived — layout
 > note in §1). `text.masterplan` and `slides` are **legacy warn-tier**: valid,

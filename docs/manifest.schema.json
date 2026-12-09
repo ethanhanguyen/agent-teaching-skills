@@ -4,61 +4,160 @@
   "title": "Course Package manifest.json",
   "description": "Informative schema for docs/COURSE_PACKAGE_SPEC.md v1.x. The ENFORCED contract is scripts/validate_package.py (stdlib-only, shipped to every consumer); this schema exists for authoring tools and third-party consumers. Open-world per spec section 0: unknown roles, drill types, and top-level keys are allowed and degrade gracefully — so role vocabulary is intentionally NOT enumerated here (read docs/ROLES.json instead).",
   "type": "object",
-  "required": ["spec_version", "package_id", "created_at", "creator", "license", "course", "canon", "modules", "concepts", "syllabus", "assets"],
+  "required": [
+    "spec_version",
+    "package_id",
+    "created_at",
+    "creator",
+    "license",
+    "course",
+    "canon",
+    "modules",
+    "concepts",
+    "syllabus",
+    "assets"
+  ],
   "additionalProperties": true,
   "properties": {
-    "spec_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
-    "package_id": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-    "created_at": { "type": "string", "description": "ISO 8601 UTC" },
+    "spec_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "package_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "created_at": {
+      "type": "string",
+      "description": "ISO 8601 UTC"
+    },
     "creator": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "handle": { "type": "string" },
-        "contact": { "type": "string" }
+        "name": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "contact": {
+          "type": "string"
+        }
       }
     },
-    "license": { "type": "string", "description": "SPDX id or custom:<ref>" },
+    "license": {
+      "type": "string",
+      "description": "SPDX id or custom:<ref>"
+    },
     "course": {
       "type": "object",
-      "required": ["id", "title", "outcome_promise", "keystone", "version"],
+      "required": [
+        "id",
+        "title",
+        "outcome_promise",
+        "keystone",
+        "version"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$" },
-        "title": { "type": "string" },
-        "outcome_promise": { "type": "string", "minLength": 1 },
-        "keystone": { "type": "string" },
-        "language": { "type": "string", "default": "en" },
-        "estimated_days": { "type": ["integer", "null"] },
-        "daily_minutes": { "type": ["integer", "null"] },
-        "version": { "type": "integer", "minimum": 1 },
-        "previous_version": { "type": ["integer", "null"] }
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "outcome_promise": {
+          "type": "string",
+          "minLength": 1
+        },
+        "keystone": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string",
+          "default": "en"
+        },
+        "estimated_days": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "daily_minutes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "previous_version": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
       }
     },
     "requires": {
       "type": "object",
       "description": "Optional capability declaration (spec section 3): what a consumer needs to light up every surface. Consumers lacking a capability degrade that surface with an honest note.",
       "properties": {
-        "spec": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
-        "capabilities": { "type": "array", "items": { "type": "string" } }
+        "spec": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
-    "diagnosis": { "type": "object" },
-    "build_spec": { "type": "object" },
+    "diagnosis": {
+      "type": "object"
+    },
+    "build_spec": {
+      "type": "object"
+    },
     "canon": {
       "type": "object",
-      "required": ["keystone", "glossary", "facts", "stories"],
+      "required": [
+        "keystone",
+        "glossary",
+        "facts",
+        "stories"
+      ],
       "properties": {
-        "keystone": { "type": "string" },
+        "keystone": {
+          "type": "string"
+        },
         "glossary": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["term"],
+            "required": [
+              "term"
+            ],
             "properties": {
-              "term": { "type": "string" },
-              "definition": { "type": "string" },
-              "banned": { "type": "array", "items": { "type": "string" } }
+              "term": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              },
+              "banned": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
@@ -66,12 +165,31 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["id", "value"],
+            "required": [
+              "id",
+              "value"
+            ],
             "properties": {
-              "id": { "type": "string", "pattern": "^F[0-9]+$" },
-              "value": { "type": "string", "minLength": 1 },
-              "measures": { "type": ["string", "null"] },
-              "source": { "type": ["string", "null"] }
+              "id": {
+                "type": "string",
+                "pattern": "^F[0-9]+$"
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1
+              },
+              "measures": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             }
           }
         },
@@ -79,12 +197,32 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
-              "id": { "type": "string", "pattern": "^S[0-9]+$" },
-              "project": { "type": ["string", "null"] },
-              "numbers": { "type": ["string", "null"] },
-              "module": { "type": ["string", "null"] }
+              "id": {
+                "type": "string",
+                "pattern": "^S[0-9]+$"
+              },
+              "project": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "numbers": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "module": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             }
           }
         }
@@ -95,18 +233,57 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "title", "concepts"],
+        "required": [
+          "id",
+          "title",
+          "concepts"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^M[0-9]+$" },
-          "title": { "type": "string" },
-          "scope": { "type": "string" },
-          "depth": { "enum": ["master", "framework", "skim", null] },
-          "chapter": { "type": "string" },
-          "audio": { "type": "array", "items": { "type": "string" } },
-          "figures": { "type": "array", "items": { "type": "string" } },
-          "slides": { "type": "string" },
-          "lab": { "type": "string" },
-          "concepts": { "type": "array", "items": { "type": "string" } }
+          "id": {
+            "type": "string",
+            "pattern": "^M[0-9]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "depth": {
+            "enum": [
+              "master",
+              "framework",
+              "skim",
+              null
+            ]
+          },
+          "chapter": {
+            "type": "string"
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "slides": {
+            "type": "string"
+          },
+          "lab": {
+            "type": "string"
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -114,34 +291,79 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "module"],
+        "required": [
+          "id",
+          "module"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "title": { "type": "string" },
-          "module": { "type": "string" },
-          "depth": { "enum": ["master", "framework", "skim", null] }
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "depth": {
+            "enum": [
+              "master",
+              "framework",
+              "skim",
+              null
+            ]
+          }
         }
       }
     },
-    "syllabus": { "$ref": "#/$defs/pathRef" },
+    "syllabus": {
+      "$ref": "#/$defs/pathRef"
+    },
     "drills": {
       "type": "object",
       "properties": {
-        "path": { "type": "string" },
-        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "count": { "type": "integer", "minimum": 0 }
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "labs": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["module", "notebook", "tier", "deps"],
+        "required": [
+          "module",
+          "notebook",
+          "tier",
+          "deps"
+        ],
         "properties": {
-          "module": { "type": "string" },
-          "notebook": { "type": "string" },
-          "tier": { "enum": ["client", "sandbox"] },
-          "deps": { "type": "array", "items": { "type": "string" } }
+          "module": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "client",
+              "sandbox"
+            ]
+          },
+          "deps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -149,14 +371,38 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["module", "statement", "tests", "tier", "deps"],
+        "required": [
+          "module",
+          "statement",
+          "tests",
+          "tier",
+          "deps"
+        ],
         "properties": {
-          "module": { "type": "string" },
-          "concept": { "type": "string" },
-          "statement": { "type": "string" },
-          "tests": { "type": "string" },
-          "tier": { "enum": ["client", "sandbox"] },
-          "deps": { "type": "array", "items": { "type": "string" } }
+          "module": {
+            "type": "string"
+          },
+          "concept": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "tests": {
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "client",
+              "sandbox"
+            ]
+          },
+          "deps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -164,11 +410,21 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["path", "title"],
+        "required": [
+          "path",
+          "title"
+        ],
         "properties": {
-          "path": { "type": "string" },
-          "title": { "type": "string" },
-          "minutes": { "type": "integer", "minimum": 1 }
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       }
     },
@@ -177,32 +433,80 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["path", "sha256", "bytes", "role"],
+        "required": [
+          "path",
+          "sha256",
+          "bytes",
+          "role"
+        ],
         "properties": {
-          "path": { "type": "string" },
-          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-          "bytes": { "type": "integer", "minimum": 0 },
-          "role": { "type": "string", "description": "open-world: see docs/ROLES.json for the known vocabulary" },
-          "module": { "type": ["string", "null"] },
-          "transcript_path": { "type": ["string", "null"] }
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "role": {
+            "type": "string",
+            "description": "open-world: see docs/ROLES.json for the known vocabulary"
+          },
+          "module": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transcript_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "data",
+              "illustration"
+            ],
+            "description": "spec v1.3, figure assets only: illustration = no-dataset graphic whose generating source stays in the workspace (figures/src/illustrations/); absent = data"
+          }
         }
       }
     },
     "verify": {
       "type": "object",
       "properties": {
-        "coherence": { "$ref": "#/$defs/receiptRef" },
-        "lab_qa": { "$ref": "#/$defs/receiptRef" },
-        "exercises": { "$ref": "#/$defs/receiptRef" },
-        "provenance": { "$ref": "#/$defs/receiptRef" },
-        "run_at": { "type": "string" }
+        "coherence": {
+          "$ref": "#/$defs/receiptRef"
+        },
+        "lab_qa": {
+          "$ref": "#/$defs/receiptRef"
+        },
+        "exercises": {
+          "$ref": "#/$defs/receiptRef"
+        },
+        "provenance": {
+          "$ref": "#/$defs/receiptRef"
+        },
+        "run_at": {
+          "type": "string"
+        }
       }
     },
     "tool": {
       "type": "object",
       "properties": {
-        "skills": { "type": "string" },
-        "exporter": { "type": "string" },
+        "skills": {
+          "type": "string"
+        },
+        "exporter": {
+          "type": "string"
+        },
         "transcode": {}
       }
     }
@@ -211,15 +515,24 @@
     "pathRef": {
       "type": "object",
       "properties": {
-        "path": { "type": "string" },
-        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
       }
     },
     "receiptRef": {
       "type": "object",
       "properties": {
-        "status": { "type": "string" },
-        "path": { "type": "string" }
+        "status": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
       }
     }
   }

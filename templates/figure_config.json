@@ -18,5 +18,15 @@
     "contact_sheet_color": "#111827",
     "contact_sheet_warn_color": "#b91c1c",
     "contact_sheet_label_size": 7
+  },
+  "illustration": {
+    "enabled": ["excalidraw", "d2", "manim", "html"],
+    "scale": 2,
+    "exporters": {
+      "excalidraw": { "cmd": "npx -y @moona3k/excalidraw-export@0.2.1" },
+      "d2": { "cmd": "d2" },
+      "manim": { "cmd": "manim" },
+      "html": { "cmd": "playwright" }
+    }
   }
 }

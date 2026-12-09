@@ -28,6 +28,11 @@ key junctures: "Before reading on: what do you think happens if...?">
 <!-- FIG slot: <the claim this figure demonstrates> (data: <experiment/dataset>) —
      ~1 figure per mechanism section (§3–§6); see creating-training-figures. -->
 
+<!-- ILL slot: <claim verbatim from the module brief> | form: analogy|schematic|
+     contrast|staged | must-show: <elements the text claims about> |
+     breaks: <where the analogy breaks> — only when the claim has a shape but
+     no dataset; ~1–2/chapter, never a replacement for the data figure. -->
+
 **In 60 seconds:** *<plain-language translation for a non-technical stakeholder — one per load-bearing concept (CANON glossary terms + keystone terms), at first introduction, ≤150 words, one analogy max + where it breaks>*
 
 ## 4. <The mechanism in depth>
@@ -38,6 +43,10 @@ point-of-use — referenced from the text, not collected in a gallery.>
 <!-- FIG slot: <the claim this figure demonstrates> (data: <experiment/dataset>) —
      this is prime slot territory; the mechanism's argumentative depth usually
      earns a figure the cold open doesn't. -->
+
+<!-- ILL slot: <claim verbatim from the module brief> | form: ... | must-show: ...
+     — the mechanism's anatomy (parts, layers, flows between them) is prime
+     illustration territory when no dataset backs it. -->
 
 ## 5. Worked example — <name>, all the way to numbers
 

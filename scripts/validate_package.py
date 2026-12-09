@@ -427,6 +427,21 @@ def validate(pkg_root: Path, m: dict) -> None:
     params_assets = sorted(a["path"] for a in assets
                            if a.get("role") == "figure.params")
     fig_paths = sorted(a["path"] for a in assets if a.get("role") == "figure")
+    # spec v1.3: figure.kind (data | illustration; absent/unknown = data).
+    # illustrations are no-dataset graphics (annotated schematics, analogies)
+    # whose provenance is the workspace-side generating source — the
+    # figure.data/figure.params rules don't apply to them.
+    fig_kind_by_path: dict[str, str] = {}
+    for a in assets:
+        if a.get("role") != "figure":
+            continue
+        kind = a.get("kind", "data")
+        if kind not in ("data", "illustration"):
+            warn(f"figure {a['path']!r} carries unknown kind {kind!r} — "
+                 "spec v1.3 vocabulary is data | illustration (absent = "
+                 "data); treated as data for the data-companion rule")
+            kind = "data"
+        fig_kind_by_path[a["path"]] = kind
     data_paths = sorted(a["path"] for a in assets if a.get("role") == "figure.data")
     data_stems: dict[str, list[str]] = {}
     for dp in data_paths:
@@ -502,6 +517,8 @@ def validate(pkg_root: Path, m: dict) -> None:
             if not lo <= dflt <= hi:
                 err(f"{ktag}: default {dflt} outside [{lo}, {hi}]")
     for fp in fig_paths:
+        if fig_kind_by_path.get(fp, "data") == "illustration":
+            continue  # spec v1.3: illustrations have no data companion by design
         if not data_stems.get(_asset_stem(fp)):
             warn(f"figure {fp!r} ships without a data companion (spec §3 "
                  "SHOULD: SVG + generating data alongside) — it renders but "

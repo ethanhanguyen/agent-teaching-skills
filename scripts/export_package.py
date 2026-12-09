@@ -435,14 +435,26 @@ def _build_spec_field(spec: dict | None) -> dict | None:
     return spec
 
 
-def build_assets_index(pkg: Path, modules: list[dict]) -> list[dict]:
+def build_assets_index(pkg: Path, modules: list[dict],
+                       project: Path | None = None) -> list[dict]:
+    # spec v1.3: a figure whose stem has a source under the workspace's
+    # figures/src/illustrations/ is an ILLUSTRATION (no-dataset graphic) —
+    # the exporter stamps kind automatically; authors add nothing by hand.
+    ill_stems: set[str] = set()
+    if project is not None:
+        src_ill = project / "figures" / "src" / "illustrations"
+        if src_ill.is_dir():
+            ill_stems = {p.stem for p in src_ill.iterdir() if p.is_file()}
     index = []
     for p in sorted(pkg.rglob("*")):
         if not p.is_file() or p.name == "manifest.json":
             continue
         rel = p.relative_to(pkg).as_posix()
-        index.append({"path": rel, "sha256": sha256_file(p), "bytes": p.stat().st_size,
-                      "role": role_for(rel), "module": module_of(rel, modules)})
+        entry = {"path": rel, "sha256": sha256_file(p), "bytes": p.stat().st_size,
+                 "role": role_for(rel), "module": module_of(rel, modules)}
+        if entry["role"] == "figure" and Path(rel).stem in ill_stems:
+            entry["kind"] = "illustration"
+        index.append(entry)
     return index
 
 
@@ -547,7 +559,7 @@ def main() -> int:
         return 1
     normalize_module_refs(modules, pkg)
 
-    assets = build_assets_index(pkg, modules)
+    assets = build_assets_index(pkg, modules, project)
 
     # tool.skills: pin the exact skills revision from the project's skills.lock
     # when present — an unpinned build has unverifiable provenance (warn-tier)
