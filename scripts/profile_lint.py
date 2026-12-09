@@ -78,6 +78,12 @@ def read(rel: str) -> str:
     return (ROOT / rel).read_text()
 
 
+def norm(s: str) -> str:
+    """Whitespace-normalize so a markdown line wrap can't break a needle —
+    the lint checks the contract, not its typesetting."""
+    return " ".join(s.split())
+
+
 def main() -> int:
     violations: list[str] = []
 
@@ -87,7 +93,7 @@ def main() -> int:
         text = read(rel)
         has_contract = "## Interaction contract" in text
         hits = [pat for pat in DIRECTIVES
-                if re.search(pat, text, re.IGNORECASE)]
+                if re.search(pat, norm(text), re.IGNORECASE)]
         if hits and not has_contract:
             violations.append(
                 f"{rel}: interactive directive(s) {hits} but no "
@@ -95,31 +101,31 @@ def main() -> int:
 
     orch = read(f"skills/{ORCHESTRATOR}/SKILL.md")
     for needle in ORCH_REQUIRED:
-        if needle not in orch:
+        if norm(needle) not in norm(orch):
             violations.append(
                 f"skills/{ORCHESTRATOR}/SKILL.md: missing {needle!r}")
 
     template = read("templates/master-plan-starter.md")
     for needle in TEMPLATE_REQUIRED:
-        if needle not in template:
+        if norm(needle) not in norm(template):
             violations.append(
                 f"templates/master-plan-starter.md: missing row {needle!r}")
 
     makefile = read("templates/Makefile")
     for needle in MAKEFILE_REQUIRED:
-        if needle not in makefile:
+        if norm(needle) not in norm(makefile):
             violations.append(
                 f"templates/Makefile: missing {needle!r}")
 
     scaffold = read("scripts/scaffold.sh")
     for needle in SCAFFOLD_REQUIRED:
-        if needle not in scaffold:
+        if norm(needle) not in norm(scaffold):
             violations.append(
                 f"scripts/scaffold.sh: missing {needle!r}")
 
     drills = read("skills/running-training-drills/SKILL.md")
     for needle in DRILLS_REQUIRED:
-        if needle not in drills:
+        if norm(needle) not in norm(drills):
             violations.append(
                 f"skills/running-training-drills/SKILL.md: missing "
                 f"publish convention {needle!r}")

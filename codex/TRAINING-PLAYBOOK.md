@@ -461,6 +461,7 @@ The chapter's media is selected by the BUILD SPEC and CANON, never by taste:
 | **Worked example w/ numbers** | depth ≥ framework; every number must exist in CANON — an unmeasured number routes to the lab *first* (`exec:` fact), then the chapter states it |
 | **Figure/graph** | only when the mechanism has a shape worth recalling; one killer *failure* figure per module is the **floor** — every mechanism section (§3–§6) carries a `<!-- FIG slot: claim (data: experiment) -->` when a cached dataset can back it (target 3–6/chapter); data must come from real experiment code — **no labs layer, no graph** (figures from imagination are decoration); structure diagrams are Mermaid, not data figures |
 | **Mermaid diagram** | pipelines/loops/decision trees; visual-only (speech can't read it) |
+| **Illustration** | the claim has a shape but **no dataset** (analogy + where it breaks, annotated schematic, contrast layout, staged mechanism) — mark `<!-- ILL slot: claim \| form \| must-show -->` from the brief's load-bearing set only; ~1–2/chapter inside the 3–6 visual budget; carries canon **terms**, never numbers; never replaces the killer data figure (see creating-training-figures) |
 | **Code block** | *readable* mechanism code only — runnable code belongs to the lab or the `exercises/` layer (spec v1.1); never duplicate a runnable into prose |
 | **Table** | allowed, but if the module's audio layer is ON the table's content must also exist as prose — **tables can't be spoken**; the audio script reads the twin, not the grid |
 | **Math** | write LaTeX (`$…$` inline, `$$…$$` display) — the platform renders KaTeX at ingest and the print path renders it too; don't ASCII-fake equations |
@@ -729,6 +730,71 @@ raise SystemExit(fk.finish())                     # contact sheet + summary + ex
 | Mock dashboard | metric sets | each panel = one incident it catches |
 | Flowchart/state diagram (Mermaid) | pipelines, loops, decision trees | inline in md; `{scale: 0.5}` default; not a data figure |
 
+## Illustrations (no-dataset graphics — the second lane, spec v1.3)
+
+Some load-bearing claims have a **shape but no dataset**: the anatomy of a
+mechanism, a visual analogy (and where it breaks), an N-way contrast, a
+layered stack with icons. Those are **illustrations** — neither data figures
+(the factory would refuse them: no CSV) nor flowcharts (Mermaid's lane). They
+get their own lane with a different honesty contract and the same QA funnel:
+
+- **Provenance = the source file**, version-controlled under
+  `figures/src/illustrations/<stem>.{excalidraw,d2,py,html}` — every output
+  must trace to a source, or `make figures` fails (stems project-unique: a
+  stem colliding with a `figures/data/<stem>.csv` is a build error)
+- **Numbers are banned in illustrations.** A data figure earns its numbers
+  from a measured run; an illustration has no dataset to verify against —
+  it carries canon TERMS verbatim, never canon NUMBERS. The claim it shows
+  is structural ("the window cuts the sentence in half" as a *drawing*),
+  never numeric ("drops 11 points" belongs to the data figure)
+- **Same QA funnel:** outputs land as `figures/<stem>.svg` (+ `.png`) and
+  register on the contact sheet (`fk.register`) — one look still covers
+  every figure; the 50% shrink test and "does the must-show element
+  demonstrate the claim?" checks apply unchanged
+- **Deterministic or it didn't happen:** pinned exporter versions
+  (`figure_config.json → illustration.exporters`), fixed roughness seeds,
+  embedded fonts. Re-running the lane must be byte-stable — check with a
+  checksum the first time you add a lane
+
+### Which tool for which illustration (routing, not vibes)
+
+| Illustration type | Source file | Renderer | Why this one |
+|---|---|---|---|
+| Annotated schematic, visual analogy, concept explainer | `.excalidraw` | `@moona3k/excalidraw-export` (pure computation: roughjs + resvg, no browser) | hand-drawn look honestly signals "explanation, not to-scale spec"; JSON is agent-native and open; MIT |
+| Architecture / layered stacks with real icons | `.d2` | `d2` CLI (ELK layout; `--sketch` for hand-drawn) | icons + containers/grids + theming Mermaid can't do; single binary |
+| Math / geometry mechanism build-up | `.py` (Manim scene, ONE `Scene` class) | `manim -ql -s` (last frame = the still) | deterministic, publication-grade; end the scene at the exact state the text claims about |
+| Typography/icon explainer card | `.html` (a `#figure` element) | Playwright screenshot (`deviceScaleFactor`, `document.fonts.ready`) | full CSS + icon sets; Chromium already ships for the slides layer |
+
+Banned from technical figures: AI image generation (e.g. FLUX/SDXL/Gemini
+image models) — no factual fidelity, non-deterministic, GPU-bound; decorative
+covers at most, only in `personal` builds, never in a `figure` slot.
+Prior art: coleam00/excalidraw-diagram-skill (methodology: "diagrams that
+argue, not display" — uncited-license, borrow the ideas); axtonliu/
+smart-illustrator (MIT: tri-engine routing + length→count heuristics; its
+AI-image engine is rejected here for the honesty gates above).
+
+### The ILL slot (chapter-side contract)
+
+Same discipline as FIG slots — the claim is declared before the drawing:
+
+```
+<!-- ILL slot: <claim verbatim from the module brief> |
+     form: analogy|schematic|contrast|staged |
+     must-show: <the elements the text claims about> |
+     breaks: <where the analogy breaks> -->
+```
+
+Selection is brief-driven, never vibes (see writing-teaching-chapters):
+1. claims come from the brief's load-bearing set — keystone sentence, CANON
+   glossary terms, retrieval-practice questions, failure stories
+2. shape test: numbers+data → data figure; pure structure → Mermaid;
+   shape-no-data → ILL slot; verbal-only → stays text
+3. budget: ~1–2 illustrations/chapter (inside the 3–6 total visual budget);
+   the killer data-figure is mandatory and never replaced by an illustration
+4. closure: the text cites the illustration at point-of-use; QA checks the
+   must-show elements are actually visible; retrieval practice drills the
+   same claim
+
 ## Interactive knobs (optional — spec v1.2 `figure.params`)
 
 A figure whose mechanism rewards exploration MAY ship a `<name>.params.json`
@@ -792,6 +858,8 @@ white "figure cards" (see the slides skill).
 | One figure per module, then walls of text | killer + slots: ~1 figure per mechanism section (target 3–6/chapter) |
 | All figures, no anchors | the killer failure-figure is mandatory — slots never replace it |
 | Figure edits re-running experiments | data-first: `make data` (once) → `make figures` (often) |
+| Illustration with a number in it | numbers belong to data figures; an illustration carries canon terms only — no dataset verifies a drawn number |
+| Illustration output with no source file | build error (make_illustrations.py) — the source under figures/src/illustrations/ IS the provenance |
 | Skipping visual inspection | contact sheet → look → fix → re-render, every time |
 | Inconsistent style across figures | the kit's shared style, one `figure_config.json` |
 | Decorative diagrams | every figure cited from the text at point-of-use |
@@ -1425,6 +1493,27 @@ Check this list **before** generating batches and **before** declaring done.
 - [ ] **Pedagogy QA for figures:** does the highlighted element actually demonstrate
   the claim the text makes? (A real bug: an attention demo where the highlighted
   word didn't win attention.)
+
+## Illustrations (spec v1.3 lane)
+
+- [ ] **Verify exporter flags with `--help` first** — the same letter means
+  different things per tool: D2's `-s` is *sketch*, mermaid-cli's `-s` is
+  *puppeteer scale*, manim's `-s` is *save last frame*. Assumed flags cost
+  re-runs.
+- [ ] **Illustrations carry terms, never numbers** — no dataset verifies a
+  drawn number; the "drops 11 points" claim belongs to a data figure. Canon
+  terms verbatim, canon numbers out.
+- [ ] **Fonts break silently** — an SVG rendered without its intended font
+  swaps glyphs at raster time (resvg/rsvg font fallback). Embed fonts or ship
+  text as paths; the contact-sheet look is the only reliable catch.
+- [ ] **Playwright screenshots need pinned Chromium + `document.fonts.ready` +
+  fixed `deviceScaleFactor`** — unpinned hosts render differently; the
+  deterministic re-run check (checksum twice) is the proof.
+- [ ] **Manim stills: end the scene at the claimed state** — `-s` saves the
+  LAST frame; a scene that animates past the claim illustrates something else.
+- [ ] **Stem collisions are build errors** — an illustration stem colliding
+  with a `figures/data/<stem>.csv` overwrites a data figure silently if not
+  enforced; make_illustrations.py fails the build instead.
 
 ## Slides
 

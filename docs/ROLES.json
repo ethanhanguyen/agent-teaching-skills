@@ -1,7 +1,7 @@
 {
   "generated_from": "agent-teaching-skills/scripts/validate_package.py",
   "spec_major": 1,
-  "known_max_minor": 1,
+  "known_max_minor": 2,
   "roles": {
     "pdf": {
       "status": "deprecated",

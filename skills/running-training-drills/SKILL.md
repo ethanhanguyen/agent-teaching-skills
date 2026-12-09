@@ -159,11 +159,12 @@ quiz compiles from the speakable items only (`scripts/tts_quiz.py`).
 These are contract, not style — a consumer's engine and the packaging
 pre-flight enforce them:
 
-- **Concept ids** — the manifest's concept ids for this module, `c<module
-  number>.<n>` (module M03 → `c03.1`, plus `c03.2`… when the manifest carries
-  more than one concept for the module); every item's `concept` field
-  references one of these ids. The ids are stable across versions (a
-  consumer's mastery ledger keys on them — renaming orphans learner history).
+- **Concept ids** — the manifest's concept ids for this module: the module's
+  first concept is `c<module number>.1` (module M03 → `c03.1`), then
+  `c03.2`… when the manifest carries more than one concept for the module;
+  every item's `concept` field references one of these ids. The ids are
+  stable across versions (a consumer's mastery ledger keys on them —
+  renaming orphans learner history).
 - **Item `type`** — every item carries a `type` from the consumer's known set:
   `free_recall`, `number_meaning`, `mechanism_why`, `contrast`, `scenario`,
   `trap`. An item without a type degrades to a generic recall card at serve
