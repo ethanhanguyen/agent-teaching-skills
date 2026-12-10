@@ -4,6 +4,7 @@
 > **Performance moments served:** <list the real questions/tasks this chapter serves>.
 > **Module:** <M0X — module ID from the master plan CANON>.
 > **The one sentence for the end:** *<the keystone sentence the reader must be able to say>*.
+> **Prose style:** the plain-English pass applies to every section — plain phrase first, CANON term second; one idea per sentence; numbers as lists with reasons; no build debris in learner prose; re-tell gate before shipping (see SKILL.md).
 
 ---
 

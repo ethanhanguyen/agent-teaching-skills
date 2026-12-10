@@ -7,6 +7,12 @@ version. See [docs/UPGRADING.md](docs/UPGRADING.md).
 
 ## [Unreleased]
 
+- **writing-teaching-chapters**: plain-English pass (mass readability) —
+  eight prose criteria so chapters and narrated examples read for non-native
+  readers (plain phrase first, CANON term second; one idea per sentence;
+  numbers as lists with reasons; no build debris in learner prose; re-tell
+  gate). Chapter skeleton carries the style line; labs Common-mistakes table
+  bans build debris in learner-facing prose.
 - **install.sh**: detection-first install — creates skill dirs only for
   harnesses actually on the machine (Claude Code / OpenCode / Codex),
   force with `--claude/--opencode/--codex/--all`, preview with `--dry-run`,

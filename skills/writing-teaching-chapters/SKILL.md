@@ -166,6 +166,25 @@ The chapter's media is selected by the BUILD SPEC and CANON, never by taste:
 - The misconception clinic is written with respect, not mockery — the misconception
   is tempting *because* it's almost right
 
+## Plain-English pass (mass readability)
+
+A large share of the audience reads English as a second language. Density is
+not rigor — **re-transmittability is**. The stakeholder blocks above are
+per-concept; this pass governs the *prose around them*, and it does not touch
+CANON wording: the plain phrase **introduces** the CANON term, it never
+replaces it or drifts into synonyms.
+
+| Criterion | Rule |
+|---|---|
+| **Plain phrase first, term second** | every load-bearing concept enters as what happens + why it matters, then the CANON term ("…a pile engineers call a *dead-letter queue*") — never a term alone |
+| **No naked notation** | `O(1)`, `±10%`, `→`, `(event, attempt)`, abbreviations like "at-least-once" — spell each out in a clause before (or instead of) the symbol |
+| **One idea per sentence** | most sentences under ~20 words; split em-dash/colon chains into separate sentences; any sentence that must be re-read fails the pass |
+| **Numbers as lists with reasons** | one line per number, reason attached ("Fourth and fifth wait about 8 seconds — the maximum pause you chose"), never packed into a colon chain |
+| **Consequences justify choices** | "processing twice is cheaper for the customer than losing it forever", not "at-least-once beats at-most-once" |
+| **Everyday anchors** | "busy periods", not "traffic spikes"; "waiting line", "pile" — physical metaphors mapping 1:1 onto the technical object |
+| **No build debris in learner prose** | receipts (`verify/runs/…`), battery/grading references, chapter cross-refs belong in the brief or a clearly marked aside — never inside a narrated example |
+| **Re-tell gate** | a non-programmer, non-native reader can retell the scenario, the key numbers, and the failure modes in their own words after one read; read the draft aloud — any sentence you wouldn't say to a smart friend gets rewritten |
+
 ## Common mistakes
 
 | Mistake | Fix |
@@ -177,3 +196,4 @@ The chapter's media is selected by the BUILD SPEC and CANON, never by taste:
 | Writing without a learner profile | Route to the orchestrator's Phase 1 first |
 | Unlabeled numbers / unreproducible worked examples | Label `[measured]` vs `[order-of-magnitude]`; state the environment |
 | Jargon concept survives the chapter with no stakeholder translation | Add the `In 60 seconds:` block at first introduction (see Rules) |
+| Narrated example only the already-expert can read (term-only jargon, symbol-dense sentences, packed number chains) | Run the plain-English pass: plain phrase first, term second; numbers as lists with reasons; re-tell gate |

@@ -129,6 +129,7 @@ where the highlighted word *doesn't* win attention).
 | API code with no offline path | Stub mode is mandatory |
 | Exercises = "run this and see" | Exercises must require a decision or an artifact |
 | Polishing notebooks into products | They're lab benches — iterate cheaply |
+| Receipts (`verify/runs/…`) or internal jargon inside learner-facing prose | Build debris lives in the brief/build report; learner prose runs the plain-English pass (writing-teaching-chapters) |
 
 ## Tier awareness (the platform runs labs differently)
 
